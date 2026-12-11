@@ -74,7 +74,39 @@ Cada vez que hagas `git push`, Vercel publica la nueva versión solo.
 
 ## Compartir con amigos
 
-El modo desarrollo de Spotify permite hasta 5 cuentas. Para agregar a alguien: Dashboard → tu app → **User Management** → su nombre y correo de Spotify.
+El modo desarrollo de Spotify permite hasta 5 cuentas por app. Para agregar a alguien: Dashboard → tu app → **User Management** → su nombre y el correo de su cuenta de Spotify. Luego mándale tu enlace de Vercel; cada quien entra con su propia cuenta y sus ajustes se guardan en su dispositivo.
+
+Quien no esté en la lista no podrá iniciar sesión. Las cuentas sin Premium probablemente solo puedan ver la canción y la letra, sin controles.
+
+## Cómo tener tu propia Lyra
+
+Si quieres tu propia versión (con tus propios 5 lugares), sigue estos pasos. Necesitas una cuenta de Spotify Premium, una de GitHub y Node.js 20 o más nuevo.
+
+1. **Copia el proyecto.** En GitHub, abre este repositorio y da clic en **Fork** para tener tu copia. Después descárgala:
+   ```bash
+   git clone https://github.com/TU_USUARIO/lyra.git
+   cd lyra
+   ```
+2. **Crea tu app en Spotify.** En https://developer.spotify.com/dashboard → **Create app**:
+   - Redirect URI: `http://127.0.0.1:5173/callback`
+   - APIs: **Web API** y **Web Playback SDK**
+   - Guarda y copia el **Client ID** desde **Settings**.
+3. **Configura y prueba en tu computadora:**
+   ```bash
+   copy .env.example .env.local     # macOS/Linux: cp .env.example .env.local
+   # abre .env.local y pega tu Client ID
+   npm install
+   npm run dev
+   ```
+   Abre http://127.0.0.1:5173 e inicia sesión.
+4. **Publícala** siguiendo la sección [Publicarlo para usarlo en el teléfono](#publicarlo-para-usarlo-en-el-teléfono-vercel-gratis): importa tu fork en Vercel, agrega `VITE_SPOTIFY_CLIENT_ID` y registra en Spotify la Redirect URI `https://TU-DIRECCION.vercel.app/callback`.
+5. **Invita a tus amigos** desde **User Management** (máximo 5).
+
+### Licencia
+
+Lyra usa [AMLL](https://github.com/amll-dev/applemusic-like-lyrics), que tiene licencia AGPL-3.0. Si compartes tu versión con otras personas, su código también debe quedar público (por ejemplo, dejando tu fork de GitHub como público).
+
+Las letras vienen de LRCLIB y tienen derechos de sus autores: Lyra es para uso personal, no para publicar letras.
 
 ## Scripts
 
