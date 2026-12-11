@@ -65,13 +65,13 @@ Reproductor web conectado a Spotify con la estética de la vista de letras de Ap
 - [x] Caché de letras para no repetir peticiones
 - [x] Respaldo: letra estática o mensaje "sin letra"
 
-### Fase 4 — Biblioteca ✅ (hecho, falta que lo pruebes)
+### Fase 4 — Biblioteca ✅
 - [x] Panel de cola (ver lo que sigue, agregar a la cola)
 - [x] Mis playlists y su contenido; reproducir desde una canción
 - [x] Búsqueda de canciones, artistas y álbumes (con paginación)
 - [x] Navegación tipo panel lateral que no tape la letra
 
-### Fase 5 — Personalización ✅ (hecho, falta que lo pruebes)
+### Fase 5 — Personalización ✅
 - [x] Panel de ajustes
 - [x] Temas predefinidos (Apple, Minimal, Neón, Claro) + colores propios
 - [x] Fuentes (varias de Google Fonts), tamaño y alineación de la letra
@@ -83,6 +83,13 @@ Reproductor web conectado a Spotify con la estética de la vista de letras de Ap
 - [x] Convertir en PWA (manifest, ícono, instalable en Android)
 - [ ] **Tú:** publicar con HTTPS en Vercel y agregar esa Redirect URI en el Dashboard (pasos en el README)
 - [x] Modo control remoto en el teléfono
+
+### Fase 6b — Modo TV ✅ (hecho, falta probarlo en la Hisense)
+- [x] Detección de TV (VIDAA, Tizen, webOS, etc.) o forzarlo con `?tv=1` / Personalizar
+- [x] Sin reproductor propio en la TV; elige solo un dispositivo con Spotify abierto
+- [x] Navegación con flechas, OK y Atrás; teclas de música del control
+- [x] Foco muy visible, interfaz más grande, fondo y letra más ligeros por defecto
+- [x] Pantalla de entrada con instrucciones para la TV
 
 ### Fase 7 — Extras (opcionales, pendientes)
 - [ ] Versión dentro de Spotify de escritorio con Spicetify (custom app que reutilice componentes)
@@ -97,4 +104,6 @@ Reproductor web conectado a Spotify con la estética de la vista de letras de Ap
 - Repositorio: github.com/JoseOE/lyra
 - Animaciones: AMLL (si algo no se ve bien, se ajusta con estilos propios)
 - Volumen: Spotify no deja controlar el volumen de la app de escritorio ni del teléfono desde otra app; Lyra lo explica y ofrece "Escuchar en Lyra"
+- TV Hisense con VIDAA: no permite instalar apps propias; Lyra se usa en su navegador con el modo TV
+- Sin internet no funciona: Spotify no deja usar las canciones descargadas fuera de su app y la API necesita conexión
 - Playlists ajenas: en modo desarrollo Spotify solo deja ver las canciones de tus propias playlists; las demás se reproducen completas

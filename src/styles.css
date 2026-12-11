@@ -10,7 +10,6 @@
   --pad-x: clamp(1.5rem, 5vw, 5rem);
   --pad-y: clamp(1.25rem, 5vh, 4rem);
   /* Lo que ocupan título, barra, controles y volumen debajo de la portada */
-  --below-cover: 19rem;
   --bg-dim: 0.2;
   --lyrics-font: var(--font);
   --lyrics-scale: 1;
@@ -27,6 +26,7 @@
 }
 .app.text-dark .amll { mix-blend-mode: normal; }
 .app.text-dark .btn { color: #fff; }
+.app.text-dark .now-overlay { color: #fff; }
 html, body, #root { height: 100%; }
 /* clip (no hidden): impide que el navegador desplace la pantalla por su cuenta,
    por ejemplo al enfocar algo dentro de un panel que todavía está entrando. */
@@ -97,13 +97,46 @@ button { font: inherit; color: inherit; }
 .device-type { font-size: 0.78rem; color: var(--text-dim); }
 
 /* ---------- Reproductor ---------- */
-/* El ancho del reproductor (y de la portada) se limita por la altura de la ventana,
-   así los controles siempre caben aunque se vea la barra del navegador. */
+/* La portada es cuadrada y los datos van encima, así que el tamaño lo limita la altura de la ventana. */
 .player {
   display: flex; flex-direction: column; gap: 1rem; justify-self: center;
-  width: max(16rem, min(32rem, 100%, calc(100dvh - 2 * var(--pad-y) - var(--below-cover))));
+  width: max(16rem, min(34rem, 100%, calc(100dvh - 2 * var(--pad-y))));
 }
-.cover { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.now-card {
+  position: relative; width: 100%; aspect-ratio: 1; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5); isolation: isolate;
+}
+.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Franja difuminada sobre la parte baja de la portada: nombre, artista, barra y controles.
+   Siempre en texto claro, sin importar el tema, porque va sobre la imagen. */
+.now-overlay {
+  --text: #fff;
+  --text-dim: rgba(255, 255, 255, 0.72);
+  --surface: rgba(255, 255, 255, 0.16);
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column; gap: 0.55rem;
+  padding: 4.5rem 1.25rem 1rem;
+  color: var(--text);
+}
+.now-overlay::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(to top, rgba(12, 8, 18, 0.78) 0%, rgba(12, 8, 18, 0.5) 55%, rgba(12, 8, 18, 0) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-mask-image: linear-gradient(to top, #000 60%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 60%, transparent 100%);
+}
+.now-overlay .title { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+.now-overlay .fill { background: #fff; }
+.now-overlay .track { background: rgba(255, 255, 255, 0.28); }
+.overlay-controls { display: flex; flex-direction: column; gap: 0.2rem; }
+.now-overlay .controls { margin: 0 -0.4rem; }
+.now-overlay .icon-btn.play { width: 3.6rem; height: 3.6rem; }
+.now-overlay .volume { margin-top: 0; }
+.now-overlay .volume-note { margin-top: 0; font-size: 0.8rem; }
+.now-overlay .volume-note span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app.idle .now-overlay::before { opacity: 0.85; }
 .title { font-size: clamp(1.2rem, 2vw, 1.7rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artist { color: var(--text-dim); font-size: 1.1rem; margin-top: 0.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -177,18 +210,14 @@ button { font: inherit; color: inherit; }
 }
 .plain-lyrics p { margin-bottom: 0.4em; }
 .plain-note { font-size: 0.9rem; font-weight: 500; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
-.lyrics-tools {
-  position: absolute; bottom: 0; right: 0; display: flex; align-items: center; gap: 0.25rem;
-  background: var(--surface); backdrop-filter: blur(12px); border-radius: 999px; padding: 0.2rem;
-}
 .icon-btn.small { width: 2rem; height: 2rem; font-size: 1.2rem; line-height: 1; }
 .offset-label { background: none; border: 0; cursor: pointer; font-size: 0.85rem; min-width: 5.5rem; font-variant-numeric: tabular-nums; }
 
 .align-center .amll [class*='lyricLineWrapper'] { align-items: center; text-align: center; }
 .align-center .amll [class*='lyricLine'] { text-align: center; }
 .align-center .plain-lyrics { text-align: center; }
-.tools-label { font-size: 0.78rem; color: var(--text-dim); padding: 0 0.4rem 0 0.7rem; }
 .offset-label:disabled { cursor: default; color: var(--text-dim); }
+.offset-ctl { display: inline-flex; align-items: center; gap: 0.15rem; background: var(--surface); border-radius: 999px; padding: 0.15rem; }
 
 /* ---------- Modo solo letra ---------- */
 .app.lyrics-only { grid-template-columns: 1fr; padding-bottom: 7rem; }
@@ -310,15 +339,27 @@ button { font: inherit; color: inherit; }
 }
 
 @media (max-width: 800px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; overflow-x: clip; overflow-y: auto; align-items: start; padding-top: 4.25rem; gap: 1.25rem; }
-  .player { width: min(26rem, 100%); }
-  .cover { width: min(100%, 42vh); align-self: center; }
-  .lyrics { min-height: 60vh; }
+  /* Mitad de arriba: portada con datos encima. Mitad de abajo: la letra. La pantalla no se desplaza. */
+  .app {
+    grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch; gap: 0.75rem;
+    padding: max(4rem, env(safe-area-inset-top)) 1rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .player { width: min(100%, calc(50dvh - 4.5rem)); min-width: 0; align-self: start; }
+  .now-overlay { padding: 3rem 0.9rem 0.7rem; gap: 0.35rem; }
+  .now-overlay .title { font-size: 1.05rem; }
+  .now-overlay .artist { font-size: 0.88rem; }
+  .now-overlay .times { font-size: 0.7rem; }
+  .now-overlay .icon-btn.play { width: 3rem; height: 3rem; }
+  .now-overlay .controls svg { transform: scale(0.85); }
+  /* En el teléfono casi nunca se puede cambiar el volumen de otro dispositivo */
+  .now-overlay .volume, .now-overlay .volume-note { display: none; }
+  .lyrics { min-height: 0; height: 100%; }
+  .amll { --amll-lp-font-size: calc(clamp(1.35rem, 6vw, 2rem) * var(--lyrics-scale)); }
   .toolbar { left: 0.75rem; right: 0.75rem; top: 0.75rem; justify-content: flex-end; flex-wrap: wrap; gap: 0.2rem; }
   .toolbar [aria-label^='Pantalla completa'], .toolbar [aria-label^='Salir de pantalla'] { display: none; }
   .toolbar .pill span { max-width: 7rem; }
   .app.lyrics-only .lyrics { min-height: calc(100dvh - 12rem); }
-  .tools-label { display: none; }
   .mini { grid-template-columns: auto 1fr; }
   .mini-controls { grid-column: 1 / 3; }
   .mini-progress { grid-column: 1 / 3; }
@@ -329,3 +370,25 @@ button { font: inherit; color: inherit; }
   background: var(--surface); border: 0; border-radius: 999px; padding: 0.45rem 0.95rem; cursor: pointer; color: var(--text);
 }
 .settings .install-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+/* ================= Modo TV ================= */
+/* Todo un poco más grande para verse desde el sillón (la interfaz está en rem). */
+html.tv { font-size: clamp(16px, 1.2vw, 28px); }
+.tv .app.idle { cursor: auto; }
+
+/* Foco muy visible: es lo único que indica dónde está el control. */
+.tv button:focus, .tv [tabindex]:focus, .tv input:focus, .tv select:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.18);
+}
+.tv .icon-btn:focus { background: var(--surface); transform: scale(1.12); }
+.tv .icon-btn.play:focus { transform: scale(1.1); }
+.tv .bar:focus { outline-offset: 2px; border-radius: 999px; }
+.tv .bar:focus .track { height: 12px; }
+.tv .row-main:focus { outline: none; box-shadow: none; }
+.tv .row:focus-within { background: var(--surface); outline: 3px solid var(--accent); outline-offset: -3px; }
+.tv .row-action { opacity: 1; }
+.tv .row-action:focus { outline-offset: 0; }
+.tv .drawer { width: min(32rem, 100%); }
+.tv .switch:focus { outline-offset: 3px; }

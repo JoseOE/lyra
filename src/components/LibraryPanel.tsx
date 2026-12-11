@@ -14,6 +14,7 @@ import {
 } from '../lib/library';
 import type { Track } from '../lib/spotify';
 import type { Playback } from '../hooks/usePlayback';
+import { IS_TV } from '../lib/platform';
 import { Drawer } from './Drawer';
 import { Icon } from './Icon';
 import { TrackRow } from './TrackRow';
@@ -298,7 +299,7 @@ function SearchView({ pb, active }: { pb: Playback; active: boolean }) {
 
   // Enfocar la caja de búsqueda cuando el panel ya terminó de entrar, sin desplazar la pantalla.
   useEffect(() => {
-    if (!active) return;
+    if (!active || IS_TV) return;
     const t = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 360);
     return () => window.clearTimeout(t);
   }, [active]);

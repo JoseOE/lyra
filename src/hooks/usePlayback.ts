@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPlaybackState, playerApi, type Device, type PlaybackState, type RepeatMode } from '../lib/spotify';
+import { IS_TV, SUPPORTS_SDK } from '../lib/platform';
 import { createWebPlayer, type SdkPlayer, type SdkState } from '../lib/webPlayback';
 
 /** Último progreso conocido y el instante en que llegó; con eso se calcula el progreso actual sin preguntar a Spotify. */
@@ -10,8 +11,7 @@ export function clockNow(c: Clock): number {
   return c.duration ? Math.min(Math.max(t, 0), c.duration) : Math.max(t, 0);
 }
 
-/** El Web Playback SDK no funciona en navegadores de teléfono: ahí Lyra solo controla otros dispositivos. */
-export const SUPPORTS_SDK = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+export { SUPPORTS_SDK };
 
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: 'context', context: 'track', track: 'off' };
 
@@ -141,7 +141,11 @@ export function usePlayback(enabled: boolean) {
 
   const playHere = useCallback(async () => {
     if (!SUPPORTS_SDK) {
-      setError('En el teléfono Lyra controla tu app de Spotify: ábrela y pon una canción.');
+      setError(
+        IS_TV
+          ? 'En la TV, Lyra no reproduce el audio: pon la música desde la app de Spotify de la TV o desde tu teléfono.'
+          : 'En el teléfono Lyra controla tu app de Spotify: ábrela y pon una canción.',
+      );
       return;
     }
     if (!sdk.current || !localIdRef.current) {
@@ -241,7 +245,13 @@ export function usePlayback(enabled: boolean) {
       await sdk.current.activateElement().catch(() => {});
       return localIdRef.current;
     }
-    return undefined;
+    // Sin reproductor propio (TV o teléfono): usar un dispositivo que tenga Spotify abierto, de preferencia la TV.
+    const list = (await playerApi.devices().catch(() => null))?.devices ?? [];
+    const pick = list.find((d) => d.type === 'TV') ?? list.find((d) => d.type === 'Smartphone') ?? list[0];
+    if (!pick?.id) {
+      setError('Abre la app de Spotify en la TV o en tu teléfono para poder reproducir desde Lyra.');
+    }
+    return pick?.id ?? undefined;
   }, []);
 
   const playContext = useCallback(

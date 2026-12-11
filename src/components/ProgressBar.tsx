@@ -50,6 +50,14 @@ export function ProgressBar({ duration, getPosition, onSeek }: Props) {
           setDrag(null);
         }}
         onPointerCancel={() => setDrag(null)}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          e.stopPropagation();
+          const delta = e.key === 'ArrowRight' ? 10_000 : -10_000;
+          onSeek(Math.min(duration, Math.max(0, getPosition() + delta)));
+        }}
       >
         <div className="track">
           <div className="fill" style={{ width: `${pct}%` }} />

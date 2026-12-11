@@ -34,11 +34,13 @@ Abre **http://127.0.0.1:5173** (no `localhost`), inicia sesión y pon una canci�
 - **Biblioteca:** cola de reproducción, "Tus me gusta" y tus playlists (clic para ver canciones y reproducir), y búsqueda de canciones, álbumes, artistas y playlists. En las canciones, el botón de la derecha las agrega a la cola.
 - **Personalizar:** temas (Apple, Minimal, Neón, Claro), fondo (fluido, portada o color), oscurecer, colores, fuente, tamaño y alineación de la letra, efectos, modo solo letra y cuándo ocultar los controles. Se puede exportar e importar la configuración.
 - **Volumen:** la app de Spotify de escritorio y la del teléfono no dejan que otra app les cambie el volumen. Para controlarlo desde Lyra, elige "Escuchar en Lyra".
+- **Sincronía de la letra:** si una canción va adelantada o atrasada, ajústala en **Personalizar → Letra → Sincronía de esta canción**.
 
 ## Letras
 
 - Vienen de [LRCLIB](https://lrclib.net) (gratis, sin clave) y se muestran con [AMLL](https://github.com/amll-dev/applemusic-like-lyrics).
-- Si la letra va adelantada o atrasada, usa los botones **− / +** abajo a la derecha (pasos de 0.25 s). El ajuste se guarda por canción; clic en el número para restablecerlo.
+- Si la letra va adelantada o atrasada, ajústala en **Personalizar → Letra → Sincronía de esta canción** (pasos de 0.25 s). Se guarda por canción; clic en el número para quitar el ajuste.
+- Necesitan internet: se descargan de LRCLIB la primera vez y se guardan en el navegador (las últimas 150 canciones), así que la segunda vez cargan al instante.
 - Clic en una línea para saltar a ese momento.
 - Si una canción no tiene letra sincronizada, se muestra la letra normal o un aviso.
 
@@ -71,6 +73,18 @@ El teléfono necesita una dirección con HTTPS. En el teléfono Lyra no reproduc
 6. En el teléfono abre esa dirección en Chrome, inicia sesión y, en el menú ⋮, elige **Agregar a la pantalla principal**. Queda como una app.
 
 Cada vez que hagas `git push`, Vercel publica la nueva versión solo.
+
+## Usar Lyra en la TV (Hisense VIDAA y otras)
+
+Las TV con VIDAA no permiten instalar apps propias, así que Lyra se abre en el navegador de la TV con un **modo TV**:
+
+1. Abre el navegador de la TV y entra a tu dirección de Vercel. Guárdala en favoritos para no escribirla otra vez.
+2. Inicia sesión una sola vez (correo y contraseña de Spotify con el control). La sesión queda guardada.
+3. Pon música desde la app de Spotify de la TV o desde tu teléfono. En la TV, Lyra no reproduce el audio: muestra la letra y controla la música.
+
+Con el control: **flechas** para moverte, **OK** para elegir, **Atrás** para cerrar un panel. Si tu control tiene botones de música (⏯ ⏭ ⏮ ⏩ ⏪), también funcionan. Sobre la barra de progreso, izquierda/derecha retroceden o adelantan 10 s.
+
+Lyra detecta la TV sola. Si no la detecta, entra una vez a `https://TU-DIRECCION.vercel.app/?tv=1`, o actívalo en **Personalizar → Modo TV**. En la TV el fondo va sin animación y la letra sin desenfoque para que vaya fluido; se puede cambiar en Personalizar.
 
 ## Compartir con amigos
 

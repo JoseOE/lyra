@@ -1,12 +1,16 @@
 import { useRef, type ReactNode } from 'react';
 import { useSettings } from '../hooks/useSettings';
-import { DEFAULT_SETTINGS, FONTS, sanitize, THEMES, type Settings } from '../lib/settings';
+import { defaultSettings, FONTS, sanitize, THEMES, type Settings } from '../lib/settings';
+import { IS_TV, setTvPref, TV_DETECTED, TV_PREF, type TvPref } from '../lib/platform';
 import { Drawer } from './Drawer';
 import { InstallHelp } from './InstallHelp';
 
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** Desfase de la letra de la canción actual (null si no hay canción) */
+  offset: number | null;
+  onOffset: (ms: number) => void;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -61,7 +65,7 @@ function Segmented<T extends string>({ value, options, onChange }: { value: T; o
   );
 }
 
-export function SettingsPanel({ open, onClose }: Props) {
+export function SettingsPanel({ open, onClose, offset, onOffset }: Props) {
   const { settings: s, update, replace } = useSettings();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -165,6 +169,21 @@ export function SettingsPanel({ open, onClose }: Props) {
               ]}
             />
           </label>
+          {offset !== null && (
+            <div className="set-row">
+              <span>
+                Sincronía de esta canción
+                <small>Si la letra va adelantada o atrasada respecto a la voz</small>
+              </span>
+              <span className="offset-ctl">
+                <button className="icon-btn small" onClick={() => onOffset(offset - 250)} aria-label="Mostrar la letra antes">−</button>
+                <button className="offset-label" onClick={() => onOffset(0)} disabled={offset === 0} title="Quitar el ajuste">
+                  {offset === 0 ? '0.00 s' : `${offset > 0 ? '+' : ''}${(offset / 1000).toFixed(2)} s`}
+                </button>
+                <button className="icon-btn small" onClick={() => onOffset(offset + 250)} aria-label="Mostrar la letra después">+</button>
+              </span>
+            </div>
+          )}
           <Toggle label="Difuminar líneas que no suenan" value={s.lyricsBlur} onChange={(lyricsBlur) => set({ lyricsBlur })} />
           <Toggle label="Agrandar la línea actual" value={s.lyricsZoom} onChange={(lyricsZoom) => set({ lyricsZoom })} />
           <Toggle
@@ -188,15 +207,33 @@ export function SettingsPanel({ open, onClose }: Props) {
           />
         </Section>
 
-        <Section title="App">
-          <InstallHelp className="pill-like" />
+        <Section title="Modo TV">
+          <Segmented<TvPref>
+            value={TV_PREF}
+            onChange={(v) => setTvPref(v)}
+            options={[
+              { id: 'auto', label: 'Automático' },
+              { id: 'on', label: 'Activado' },
+              { id: 'off', label: 'Desactivado' },
+            ]}
+          />
+          <p className="panel-hint">
+            {IS_TV ? 'Activo' : 'Inactivo'}
+            {TV_PREF === 'auto' && (TV_DETECTED ? ' (se detectó una TV)' : ' (no se detectó una TV)')}. Al cambiarlo, la página se recarga.
+          </p>
         </Section>
+
+        {!IS_TV && (
+          <Section title="App">
+            <InstallHelp className="pill-like" />
+          </Section>
+        )}
 
         <Section title="Configuración">
           <div className="set-actions">
             <button className="pill" onClick={exportSettings}>Exportar</button>
             <button className="pill" onClick={() => fileRef.current?.click()}>Importar</button>
-            <button className="pill" onClick={() => replace({ ...DEFAULT_SETTINGS })}>Restablecer</button>
+            <button className="pill" onClick={() => replace(defaultSettings())}>Restablecer</button>
           </div>
           <input
             ref={fileRef}

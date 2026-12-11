@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { IS_TV } from '../lib/platform';
 import { InstallHelp } from './InstallHelp';
 import './landing.css';
 
@@ -82,7 +83,7 @@ export function Landing({ error, onLogin }: Props) {
         <h1 className="wordmark">Lyra</h1>
         <p className="lede">La letra de lo que suena en tu Spotify, sincronizada línea por línea y a pantalla completa.</p>
         <div className="landing-actions">
-          <button className="connect" onClick={onLogin}>
+          <button className="connect" onClick={onLogin} autoFocus={IS_TV}>
             Conectar con Spotify
           </button>
           <InstallHelp className="on-landing" />
@@ -90,6 +91,13 @@ export function Landing({ error, onLogin }: Props) {
         {error && (
           <p className="landing-error" role="alert">
             {error}
+          </p>
+        )}
+        {IS_TV && (
+          <p className="tv-note">
+            En la TV solo tienes que iniciar sesión una vez: escribe tu correo y contraseña de Spotify con el control y la sesión
+            queda guardada. La música se reproduce desde la app de Spotify de la TV o desde tu teléfono; Lyra muestra la letra y la
+            controla.
           </p>
         )}
         <p className="fine">Tu sesión se guarda solo en este dispositivo. Puedes cerrarla cuando quieras desde el botón Salir.</p>

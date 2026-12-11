@@ -128,3 +128,11 @@
   .demo-line.on span { background: none; color: var(--mist); }
   .demo-track, .demo-line { transition: none; }
 }
+
+/* ---- TV ---- */
+.tv-note {
+  max-width: 30rem; font-size: 1rem; line-height: 1.55; color: rgba(247, 239, 253, 0.85);
+  background: rgba(23, 10, 38, 0.5); border-radius: 14px; padding: 0.9rem 1.1rem;
+}
+.tv .blob { animation: none; } /* fondo quieto: ahorra procesador en la TV */
+.tv .landing .connect:focus { outline: 3px solid var(--mist); outline-offset: 5px; transform: scale(1.04); }

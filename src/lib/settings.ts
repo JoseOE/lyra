@@ -1,4 +1,6 @@
 // Ajustes de apariencia, guardados en el navegador.
+import { IS_TV } from './platform';
+
 export type BackgroundMode = 'fluid' | 'cover' | 'solid';
 export type ThemeId = 'apple' | 'minimal' | 'neon' | 'light' | 'custom';
 
@@ -85,13 +87,28 @@ export const FONTS: FontOption[] = [
   { id: 'bebas', label: 'Bebas Neue', google: 'Bebas+Neue', stack: "'Bebas Neue', sans-serif" },
 ];
 
+/** En la TV: fondo sin animación, sin desenfoque en la letra y letra más grande (el procesador es más lento). */
+const TV_DEFAULTS: Partial<Settings> = {
+  background: 'cover',
+  lyricsBlur: false,
+  lyricsSpring: false,
+  lyricsScale: 1.15,
+  hideAfter: 6,
+};
+
+/** Ajustes iniciales de este dispositivo. */
+export function defaultSettings(): Settings {
+  return { ...DEFAULT_SETTINGS, ...(IS_TV ? TV_DEFAULTS : {}) };
+}
+
 const KEY = 'lyra.settings.v1';
 
 export function loadSettings(): Settings {
   try {
-    return sanitize(JSON.parse(localStorage.getItem(KEY) ?? '{}'));
+    const raw = localStorage.getItem(KEY);
+    return raw ? sanitize(JSON.parse(raw)) : defaultSettings();
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return defaultSettings();
   }
 }
 

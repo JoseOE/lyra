@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { SUPPORTS_SDK } from '../lib/platform';
 import { Icon } from './Icon';
 
 interface Props {
@@ -23,10 +24,12 @@ export function VolumeControl({ value, enabled, deviceName, onChange, onPlayHere
     return (
       <div className="volume-note">
         <Icon name="volume" size={18} />
-        <span>
-          Spotify no deja cambiar el volumen de <strong>{deviceName}</strong> desde otra app.
+        <span title="Spotify no deja que otras apps cambien el volumen de este dispositivo">
+          Volumen desde <strong>{deviceName}</strong>
         </span>
-        <button className="pill small" onClick={onPlayHere}>Escuchar en Lyra</button>
+        {SUPPORTS_SDK && (
+          <button className="pill small" onClick={onPlayHere}>Escuchar en Lyra</button>
+        )}
       </div>
     );
   }

@@ -12,11 +12,15 @@ import { VolumeControl } from './components/VolumeControl';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useIdle } from './hooks/useIdle';
 import { useLyrics } from './hooks/useLyrics';
+import { useTvNavigation } from './hooks/useTvNavigation';
 import { SUPPORTS_SDK, usePlayback } from './hooks/usePlayback';
 import { SettingsContext, useSettings } from './hooks/useSettings';
 import { useWakeLock } from './hooks/useWakeLock';
 import { handleCallback, isLoggedIn, login, logout } from './lib/auth';
 import { thumb } from './lib/library';
+import { getOffset, saveOffset } from './lib/lyrics';
+import { IS_TV } from './lib/platform';
+import { focusFirst } from './lib/spatialNav';
 import { ensureFont, loadSettings, saveSettings, type Settings } from './lib/settings';
 
 export default function App() {
@@ -97,6 +101,30 @@ function Player({ onLogout }: { onLogout: () => void }) {
     return () => window.clearTimeout(t);
   }, [pb.error, pb.clearError]);
 
+  // Control de la TV: flechas entre botones y "Atrás" cierra el panel abierto.
+  const panelRef = useRef<Panel>(null);
+  useEffect(() => {
+    panelRef.current = panel;
+  }, [panel]);
+  useTvNavigation(IS_TV, () => {
+    if (!panelRef.current) return false;
+    setPanel(null);
+    return true;
+  });
+
+  // En la TV, el foco empieza en Play (o en el primer botón si no hay nada sonando).
+  const hasTrack = !!pb.state?.item;
+  useEffect(() => {
+    if (!IS_TV || !pb.loaded) return;
+    const t = window.setTimeout(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const play = document.querySelector<HTMLElement>('.player .icon-btn.play, .mini .icon-btn.play');
+      if (play) play.focus({ preventScroll: true });
+      else focusFirst(document.querySelector('.player') ?? undefined);
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [pb.loaded, hasTrack]);
+
   const openLibrary = useCallback((tab: LibraryTab) => {
     setLibraryTab(tab);
     setPanel('library');
@@ -116,7 +144,30 @@ function Player({ onLogout }: { onLogout: () => void }) {
       if (t instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const { pb: p, settings: s, panel: open } = latest.current;
+      const isPlaying = p.state?.is_playing ?? false;
       switch (e.key) {
+        case 'MediaPlayPause':
+          p.togglePlay();
+          break;
+        case 'MediaPlay':
+          if (!isPlaying) p.togglePlay();
+          break;
+        case 'MediaPause':
+        case 'MediaStop':
+          if (isPlaying) p.togglePlay();
+          break;
+        case 'MediaTrackNext':
+          p.next();
+          break;
+        case 'MediaTrackPrevious':
+          p.previous();
+          break;
+        case 'MediaFastForward':
+          p.seekBy(10_000);
+          break;
+        case 'MediaRewind':
+          p.seekBy(-10_000);
+          break;
         case ' ':
           p.togglePlay();
           break;
@@ -175,6 +226,20 @@ function Player({ onLogout }: { onLogout: () => void }) {
   const cover = track?.album.images[0]?.url;
   const device = state?.device ?? null;
   const lyrics = useLyrics(track);
+
+  // Desfase manual de la letra (por canción); se ajusta en Personalizar → Letra.
+  const trackId = track?.id ?? null;
+  const [offset, setOffset] = useState(0);
+  useEffect(() => setOffset(trackId ? getOffset(trackId) : 0), [trackId]);
+  const changeOffset = useCallback(
+    (ms: number) => {
+      if (!trackId) return;
+      const v = Math.round(ms / 50) * 50;
+      setOffset(v);
+      saveOffset(trackId, v);
+    },
+    [trackId],
+  );
   const hasSynced = lyrics.result?.kind === 'synced';
   const fontStack = ensureFont(settings.lyricsFont);
 
@@ -255,24 +320,26 @@ function Player({ onLogout }: { onLogout: () => void }) {
       {!settings.lyricsOnly && (
         <section className="player">
           {track && state ? (
-            <>
+            <div className="now-card">
               <img className="cover" src={cover} alt={`Portada de ${track.album.name}`} />
-              <div className="meta">
-                <h1 className="title">{track.name}</h1>
-                <p className="artist">{track.artists.map((a) => a.name).join(', ')}</p>
+              <div className="now-overlay">
+                <div className="meta">
+                  <h1 className="title">{track.name}</h1>
+                  <p className="artist">{track.artists.map((a) => a.name).join(', ')}</p>
+                </div>
+                <ProgressBar duration={track.duration_ms} getPosition={pb.getPosition} onSeek={pb.seek} />
+                <div className="fade overlay-controls">
+                  {controls}
+                  <VolumeControl
+                    value={device?.volume_percent ?? null}
+                    enabled={pb.canChangeVolume}
+                    deviceName={device?.name ?? 'este dispositivo'}
+                    onChange={pb.setVolume}
+                    onPlayHere={pb.playHere}
+                  />
+                </div>
               </div>
-              <ProgressBar duration={track.duration_ms} getPosition={pb.getPosition} onSeek={pb.seek} />
-              <div className="fade">
-                {controls}
-                <VolumeControl
-                  value={device?.volume_percent ?? null}
-                  enabled={pb.canChangeVolume}
-                  deviceName={device?.name ?? 'este dispositivo'}
-                  onChange={pb.setVolume}
-                  onPlayHere={pb.playHere}
-                />
-              </div>
-            </>
+            </div>
           ) : pb.loaded ? (
             <div className="empty">
               <p>No hay nada sonando.</p>
@@ -286,6 +353,16 @@ function Player({ onLogout }: { onLogout: () => void }) {
                     <button className="pill" onClick={() => openLibrary('playlists')}>Ver mis playlists</button>
                   </div>
                 </>
+              ) : IS_TV ? (
+                <>
+                  <p className="hint">
+                    Pon una canción desde la app de Spotify de la TV o desde tu teléfono, o elígela aquí (necesitas tener Spotify abierto en alguno).
+                  </p>
+                  <div className="empty-actions">
+                    <button className="btn" onClick={() => openLibrary('playlists')}>Mis playlists</button>
+                    <button className="pill" onClick={() => openLibrary('search')}>Buscar</button>
+                  </div>
+                </>
               ) : (
                 <p className="hint">Abre la app de Spotify en tu teléfono y pon una canción; Lyra la mostrará aquí.</p>
               )}
@@ -297,7 +374,7 @@ function Player({ onLogout }: { onLogout: () => void }) {
       <section className="lyrics">
         {track && (
           <LyricsPanel
-            trackId={track.id}
+            offset={offset}
             status={lyrics.status}
             result={lyrics.result}
             playing={playing}
@@ -324,7 +401,12 @@ function Player({ onLogout }: { onLogout: () => void }) {
       )}
 
       <LibraryPanel open={panel === 'library'} tab={libraryTab} onTab={setLibraryTab} onClose={closePanel} pb={pb} />
-      <SettingsPanel open={panel === 'settings'} onClose={closePanel} />
+      <SettingsPanel
+        open={panel === 'settings'}
+        onClose={closePanel}
+        offset={trackId && lyrics.result?.kind === 'synced' ? offset : null}
+        onOffset={changeOffset}
+      />
 
       {pb.error && (
         <button className="toast" onClick={pb.clearError}>
