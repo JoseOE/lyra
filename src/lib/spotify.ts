@@ -84,6 +84,18 @@ export const playerApi = {
   shuffle: (state: boolean) => api('/me/player/shuffle' + query({ state }), { method: 'PUT' }),
   repeat: (state: RepeatMode) => api('/me/player/repeat' + query({ state }), { method: 'PUT' }),
   devices: () => api<{ devices: Device[] }>('/me/player/devices'),
+  /** Reproduce un contexto (playlist, álbum, artista) o una lista de canciones. */
+  start: (
+    body: { context_uri?: string; uris?: string[]; offset?: { uri: string } | { position: number } },
+    deviceId?: string,
+  ) =>
+    api('/me/player/play' + query({ device_id: deviceId }), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  addToQueue: (uri: string, deviceId?: string) =>
+    api('/me/player/queue' + query({ uri, device_id: deviceId }), { method: 'POST' }),
   transfer: (deviceId: string, play = true) =>
     api('/me/player', {
       method: 'PUT',

@@ -49,13 +49,13 @@ Reproductor web conectado a Spotify con la estética de la vista de letras de Ap
 - [x] Pantalla completa y Wake Lock (que no se apague la pantalla)
 - [x] Ocultar cursor y controles tras unos segundos sin mover el mouse
 
-### Fase 2 — Diseño estilo Apple Music ✅ (hecho, falta que lo pruebes)
+### Fase 2 — Diseño estilo Apple Music ✅
 - [x] Fondo fluido animado con el componente de fondo de AMLL (usa la portada)
 - [x] Transición suave al cambiar de canción
 - [x] Layout responsivo: dos columnas en PC, una en teléfono
 - [x] Tipografía grande y en negrita para la letra
 
-### Fase 3 — Letras sincronizadas ✅ (hecho, falta que lo pruebes)
+### Fase 3 — Letras sincronizadas ✅
 - [x] Cliente de LRCLIB (`/api/get` con título, artista, álbum y duración; `/api/search` como respaldo)
 - [x] Convertir LRC al formato de AMLL (`parseLrc` de @applemusic-like-lyrics/lyric)
 - [x] Motor de sincronización: línea activa según el progreso interpolado
@@ -65,26 +65,26 @@ Reproductor web conectado a Spotify con la estética de la vista de letras de Ap
 - [x] Caché de letras para no repetir peticiones
 - [x] Respaldo: letra estática o mensaje "sin letra"
 
-### Fase 4 — Biblioteca
-- [ ] Panel de cola (ver lo que sigue, agregar a la cola)
-- [ ] Mis playlists y su contenido; reproducir desde una canción
-- [ ] Búsqueda de canciones, artistas y álbumes (con paginación)
-- [ ] Navegación tipo panel lateral que no tape la letra
+### Fase 4 — Biblioteca ✅ (hecho, falta que lo pruebes)
+- [x] Panel de cola (ver lo que sigue, agregar a la cola)
+- [x] Mis playlists y su contenido; reproducir desde una canción
+- [x] Búsqueda de canciones, artistas y álbumes (con paginación)
+- [x] Navegación tipo panel lateral que no tape la letra
 
-### Fase 5 — Personalización
-- [ ] Panel de ajustes
-- [ ] Temas predefinidos (Apple, Minimal, Neón, Claro) + colores propios
-- [ ] Fuentes (varias de Google Fonts), tamaño y alineación de la letra
-- [ ] Nivel de blur, brillo y tipo de fondo (fluido, portada, color sólido)
-- [ ] Modo solo letra (oculta portada y controles)
-- [ ] Guardar y exportar/importar configuración
+### Fase 5 — Personalización ✅ (hecho, falta que lo pruebes)
+- [x] Panel de ajustes
+- [x] Temas predefinidos (Apple, Minimal, Neón, Claro) + colores propios
+- [x] Fuentes (varias de Google Fonts), tamaño y alineación de la letra
+- [x] Nivel de blur, brillo y tipo de fondo (fluido, portada, color sólido)
+- [x] Modo solo letra (oculta portada y controles)
+- [x] Guardar y exportar/importar configuración
 
-### Fase 6 — Teléfono y publicación
-- [ ] Convertir en PWA (manifest, ícono, instalable en Android)
-- [ ] Publicar con HTTPS (Vercel) y agregar esa Redirect URI en el Dashboard
-- [ ] Modo control remoto en el teléfono
+### Fase 6 — Teléfono y publicación ✅ (código listo; falta publicar en Vercel)
+- [x] Convertir en PWA (manifest, ícono, instalable en Android)
+- [ ] **Tú:** publicar con HTTPS en Vercel y agregar esa Redirect URI en el Dashboard (pasos en el README)
+- [x] Modo control remoto en el teléfono
 
-### Fase 7 — Extras (opcionales)
+### Fase 7 — Extras (opcionales, pendientes)
 - [ ] Versión dentro de Spotify de escritorio con Spicetify (custom app que reutilice componentes)
 - [ ] Compartir con hasta 5 amigos (allowlist del Dashboard)
 - [ ] Traducción de la letra
@@ -96,3 +96,5 @@ Reproductor web conectado a Spotify con la estética de la vista de letras de Ap
 - Nombre: **Lyra**
 - Repositorio: github.com/JoseOE/lyra
 - Animaciones: AMLL (si algo no se ve bien, se ajusta con estilos propios)
+- Volumen: Spotify no deja controlar el volumen de la app de escritorio ni del teléfono desde otra app; Lyra lo explica y ofrece "Escuchar en Lyra"
+- Playlists ajenas: en modo desarrollo Spotify solo deja ver las canciones de tus propias playlists; las demás se reproducen completas

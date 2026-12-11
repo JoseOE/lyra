@@ -1,6 +1,7 @@
 // Inicio de sesión con Spotify usando Authorization Code + PKCE (no necesita backend ni client secret).
 const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
-const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI;
+// Por defecto se usa la dirección actual + /callback, así funciona igual en local y publicado.
+const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI || `${window.location.origin}/callback`;
 const AUTH_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 

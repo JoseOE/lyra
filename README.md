@@ -28,6 +28,13 @@ npm run dev
 
 Abre **http://127.0.0.1:5173** (no `localhost`), inicia sesión y pon una canción en Spotify. Debe aparecer portada, título y progreso.
 
+## Qué hay en la pantalla
+
+- **Barra superior:** biblioteca (cola, playlists, búsqueda), buscar, modo solo letra, personalizar, dispositivo, pantalla completa y salir.
+- **Biblioteca:** cola de reproducción, "Tus me gusta" y tus playlists (clic para ver canciones y reproducir), y búsqueda de canciones, álbumes, artistas y playlists. En las canciones, el botón de la derecha las agrega a la cola.
+- **Personalizar:** temas (Apple, Minimal, Neón, Claro), fondo (fluido, portada o color), oscurecer, colores, fuente, tamaño y alineación de la letra, efectos, modo solo letra y cuándo ocultar los controles. Se puede exportar e importar la configuración.
+- **Volumen:** la app de Spotify de escritorio y la del teléfono no dejan que otra app les cambie el volumen. Para controlarlo desde Lyra, elige "Escuchar en Lyra".
+
 ## Letras
 
 - Vienen de [LRCLIB](https://lrclib.net) (gratis, sin clave) y se muestran con [AMLL](https://github.com/amll-dev/applemusic-like-lyrics).
@@ -46,6 +53,28 @@ Abre **http://127.0.0.1:5173** (no `localhost`), inicia sesión y pon una canci�
 | F | Pantalla completa |
 | S | Aleatorio |
 | R | Repetir (todo → una → desactivado) |
+| L | Modo solo letra |
+| Q | Abrir/cerrar la biblioteca (cola) |
+| / | Buscar |
+| , | Personalizar |
+| Esc | Cerrar el panel abierto |
+
+## Publicarlo para usarlo en el teléfono (Vercel, gratis)
+
+El teléfono necesita una dirección con HTTPS. En el teléfono Lyra no reproduce audio (Spotify no lo permite en navegadores móviles): muestra la letra y controla tu app de Spotify.
+
+1. Entra a https://vercel.com e inicia sesión con tu cuenta de GitHub.
+2. **Add New → Project**, elige el repo `lyra` y da clic en **Import**.
+3. En **Environment Variables** agrega `VITE_SPOTIFY_CLIENT_ID` con tu Client ID. Da clic en **Deploy**.
+4. Copia la dirección que te da Vercel (algo como `https://lyra-xxxx.vercel.app`).
+5. En el Dashboard de Spotify → tu app → **Settings → Edit**, agrega la Redirect URI `https://lyra-xxxx.vercel.app/callback` (con tu dirección) y guarda.
+6. En el teléfono abre esa dirección en Chrome, inicia sesión y, en el menú ⋮, elige **Agregar a la pantalla principal**. Queda como una app.
+
+Cada vez que hagas `git push`, Vercel publica la nueva versión solo.
+
+## Compartir con amigos
+
+El modo desarrollo de Spotify permite hasta 5 cuentas. Para agregar a alguien: Dashboard → tu app → **User Management** → su nombre y correo de Spotify.
 
 ## Scripts
 
@@ -67,6 +96,12 @@ src/
   hooks/usePlayback.ts  Estado del reproductor, controles y progreso interpolado
   hooks/                Pantalla completa, inactividad, wake lock, animación
   components/           Controles, barra, volumen, dispositivos, fondo fluido, letra
+  lib/library.ts        Cola, playlists, "me gusta" y búsqueda
+  lib/settings.ts       Ajustes, temas y fuentes
+  components/LibraryPanel.tsx   Panel de biblioteca
+  components/SettingsPanel.tsx  Panel de personalización
   App.tsx               Pantalla principal y atajos de teclado
+public/
+  manifest.webmanifest, sw.js, icons/   Para instalarla como app (PWA)
   styles.css       Estilos (variables CSS para los temas)
 ```

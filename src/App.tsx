@@ -1,22 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Background } from './components/Background';
 import { Controls } from './components/Controls';
 import { DevicePicker } from './components/DevicePicker';
 import { Icon } from './components/Icon';
+import { LibraryPanel, type LibraryTab } from './components/LibraryPanel';
 import { LyricsPanel } from './components/LyricsPanel';
 import { ProgressBar } from './components/ProgressBar';
+import { SettingsPanel } from './components/SettingsPanel';
 import { VolumeControl } from './components/VolumeControl';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useIdle } from './hooks/useIdle';
 import { useLyrics } from './hooks/useLyrics';
-import { usePlayback } from './hooks/usePlayback';
+import { SUPPORTS_SDK, usePlayback } from './hooks/usePlayback';
+import { SettingsContext, useSettings } from './hooks/useSettings';
 import { useWakeLock } from './hooks/useWakeLock';
 import { handleCallback, isLoggedIn, login, logout } from './lib/auth';
+import { thumb } from './lib/library';
+import { ensureFont, loadSettings, saveSettings, type Settings } from './lib/settings';
 
 export default function App() {
   const [ready, setReady] = useState(false);
   const [logged, setLogged] = useState(isLoggedIn());
   const [authError, setAuthError] = useState<string | null>(null);
+  const [settings, setSettings] = useState<Settings>(loadSettings);
+
+  const update = useCallback((patch: Partial<Settings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      saveSettings(next);
+      return next;
+    });
+  }, []);
+  const replace = useCallback((s: Settings) => {
+    saveSettings(s);
+    setSettings(s);
+  }, []);
+  const ctx = useMemo(() => ({ settings, update, replace }), [settings, update, replace]);
 
   // Regreso desde Spotify con ?code=... o ?error=...
   useEffect(() => {
@@ -54,13 +73,22 @@ export default function App() {
     );
   }
 
-  return <Player onLogout={() => setLogged(false)} />;
+  return (
+    <SettingsContext.Provider value={ctx}>
+      <Player onLogout={() => setLogged(false)} />
+    </SettingsContext.Provider>
+  );
 }
+
+type Panel = 'library' | 'settings' | null;
 
 function Player({ onLogout }: { onLogout: () => void }) {
   const pb = usePlayback(true);
+  const { settings, update } = useSettings();
   const [isFullscreen, toggleFullscreen] = useFullscreen();
-  const idle = useIdle(3000);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [libraryTab, setLibraryTab] = useState<LibraryTab>('queue');
+  const idle = useIdle(settings.hideAfter > 0 ? settings.hideAfter * 1000 : 1e12);
 
   const playing = pb.state?.is_playing ?? false;
   useWakeLock(playing);
@@ -77,10 +105,16 @@ function Player({ onLogout }: { onLogout: () => void }) {
     return () => window.clearTimeout(t);
   }, [pb.error, pb.clearError]);
 
+  const openLibrary = useCallback((tab: LibraryTab) => {
+    setLibraryTab(tab);
+    setPanel('library');
+  }, []);
+  const closePanel = useCallback(() => setPanel(null), []);
+
   // Atajos de teclado
-  const pbRef = useRef(pb);
+  const latest = useRef({ pb, settings, panel });
   useEffect(() => {
-    pbRef.current = pb;
+    latest.current = { pb, settings, panel };
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -89,7 +123,7 @@ function Player({ onLogout }: { onLogout: () => void }) {
       if (t instanceof HTMLInputElement && (t.type !== 'range' || e.key.startsWith('Arrow'))) return;
       if (t instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const p = pbRef.current;
+      const { pb: p, settings: s, panel: open } = latest.current;
       switch (e.key) {
         case ' ':
           p.togglePlay();
@@ -120,6 +154,21 @@ function Player({ onLogout }: { onLogout: () => void }) {
         case 'R':
           p.cycleRepeat();
           break;
+        case 'l':
+        case 'L':
+          update({ lyricsOnly: !s.lyricsOnly });
+          break;
+        case 'q':
+        case 'Q':
+          if (open === 'library') setPanel(null);
+          else openLibrary('queue');
+          break;
+        case '/':
+          openLibrary('search');
+          break;
+        case ',':
+          setPanel(open === 'settings' ? null : 'settings');
+          break;
         default:
           return;
       }
@@ -127,7 +176,7 @@ function Player({ onLogout }: { onLogout: () => void }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [toggleFullscreen]);
+  }, [toggleFullscreen, update, openLibrary]);
 
   const state = pb.state;
   const track = state?.item ?? null;
@@ -135,12 +184,62 @@ function Player({ onLogout }: { onLogout: () => void }) {
   const device = state?.device ?? null;
   const lyrics = useLyrics(track);
   const hasSynced = lyrics.result?.kind === 'synced';
+  const fontStack = ensureFont(settings.lyricsFont);
+
+  const style = {
+    '--accent': settings.accent,
+    '--bg-dim': settings.bgDim,
+    '--blur': `${settings.bgBlur}px`,
+    '--lyrics-font': fontStack,
+    '--lyrics-scale': settings.lyricsScale,
+  } as CSSProperties;
+
+  const classes = [
+    'app',
+    idle && playing && !panel ? 'idle' : '',
+    settings.lyricsOnly ? 'lyrics-only' : '',
+    settings.textColor === 'dark' ? 'text-dark' : '',
+    settings.lyricsAlign === 'center' ? 'align-center' : '',
+    panel ? 'panel-open' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const controls = state && (
+    <Controls
+      playing={playing}
+      shuffle={state.shuffle_state}
+      repeat={state.repeat_state}
+      onTogglePlay={pb.togglePlay}
+      onNext={pb.next}
+      onPrevious={pb.previous}
+      onShuffle={pb.toggleShuffle}
+      onRepeat={pb.cycleRepeat}
+    />
+  );
 
   return (
-    <div className={`app${idle && playing ? ' idle' : ''}`}>
+    <div className={classes} style={style}>
       <Background cover={cover} playing={playing} hasLyric={hasSynced} />
 
       <header className="toolbar fade">
+        <button className="icon-btn" onClick={() => openLibrary('queue')} aria-label="Biblioteca" title="Cola, playlists y búsqueda (Q)">
+          <Icon name="library" size={20} />
+        </button>
+        <button className="icon-btn" onClick={() => openLibrary('search')} aria-label="Buscar" title="Buscar (/)">
+          <Icon name="search" size={20} />
+        </button>
+        <button
+          className={`icon-btn${settings.lyricsOnly ? ' on' : ''}`}
+          onClick={() => update({ lyricsOnly: !settings.lyricsOnly })}
+          aria-label="Modo solo letra"
+          title="Modo solo letra (L)"
+        >
+          <Icon name="lyrics" size={20} />
+        </button>
+        <button className="icon-btn" onClick={() => setPanel('settings')} aria-label="Personalizar" title="Personalizar (,)">
+          <Icon name="settings" size={20} />
+        </button>
         <DevicePicker current={device} localId={pb.localDeviceId} load={pb.getDevices} onSelect={pb.transfer} />
         <button
           className="icon-btn"
@@ -157,49 +256,51 @@ function Player({ onLogout }: { onLogout: () => void }) {
             onLogout();
           }}
         >
-          Cerrar sesión
+          Salir
         </button>
       </header>
 
-      <section className="player">
-        {track && state ? (
-          <>
-            <img className="cover" src={cover} alt={`Portada de ${track.album.name}`} />
-            <div className="meta">
-              <h1 className="title">{track.name}</h1>
-              <p className="artist">{track.artists.map((a) => a.name).join(', ')}</p>
+      {!settings.lyricsOnly && (
+        <section className="player">
+          {track && state ? (
+            <>
+              <img className="cover" src={cover} alt={`Portada de ${track.album.name}`} />
+              <div className="meta">
+                <h1 className="title">{track.name}</h1>
+                <p className="artist">{track.artists.map((a) => a.name).join(', ')}</p>
+              </div>
+              <ProgressBar duration={track.duration_ms} getPosition={pb.getPosition} onSeek={pb.seek} />
+              <div className="fade">
+                {controls}
+                <VolumeControl
+                  value={device?.volume_percent ?? null}
+                  enabled={pb.canChangeVolume}
+                  deviceName={device?.name ?? 'este dispositivo'}
+                  onChange={pb.setVolume}
+                  onPlayHere={pb.playHere}
+                />
+              </div>
+            </>
+          ) : pb.loaded ? (
+            <div className="empty">
+              <p>No hay nada sonando.</p>
+              {SUPPORTS_SDK ? (
+                <>
+                  <p className="hint">Pon una canción en Spotify, búscala aquí o empieza a reproducir en Lyra.</p>
+                  <div className="empty-actions">
+                    <button className="btn" onClick={pb.playHere} disabled={!pb.localDeviceId}>
+                      {pb.localDeviceId ? 'Reproducir aquí en Lyra' : 'Preparando reproductor…'}
+                    </button>
+                    <button className="pill" onClick={() => openLibrary('playlists')}>Ver mis playlists</button>
+                  </div>
+                </>
+              ) : (
+                <p className="hint">Abre la app de Spotify en tu teléfono y pon una canción; Lyra la mostrará aquí.</p>
+              )}
             </div>
-            <ProgressBar duration={track.duration_ms} getPosition={pb.getPosition} onSeek={pb.seek} />
-            <div className="fade">
-              <Controls
-                playing={playing}
-                shuffle={state.shuffle_state}
-                repeat={state.repeat_state}
-                onTogglePlay={pb.togglePlay}
-                onNext={pb.next}
-                onPrevious={pb.previous}
-                onShuffle={pb.toggleShuffle}
-                onRepeat={pb.cycleRepeat}
-              />
-              <VolumeControl
-                value={device?.volume_percent ?? null}
-                enabled={pb.canChangeVolume}
-                deviceName={device?.name ?? 'este dispositivo'}
-                onChange={pb.setVolume}
-                onPlayHere={pb.playHere}
-              />
-            </div>
-          </>
-        ) : pb.loaded ? (
-          <div className="empty">
-            <p>No hay nada sonando.</p>
-            <p className="hint">Pon una canción en Spotify (PC o teléfono) o empieza a reproducir aquí.</p>
-            <button className="btn" onClick={pb.playHere} disabled={!pb.localDeviceId}>
-              {pb.localDeviceId ? 'Reproducir aquí en Lyra' : 'Preparando reproductor…'}
-            </button>
-          </div>
-        ) : null}
-      </section>
+          ) : null}
+        </section>
+      )}
 
       <section className="lyrics">
         {track && (
@@ -213,7 +314,25 @@ function Player({ onLogout }: { onLogout: () => void }) {
             onRetry={lyrics.retry}
           />
         )}
+        {settings.lyricsOnly && !track && pb.loaded && <p className="lyrics-msg">No hay nada sonando.</p>}
       </section>
+
+      {settings.lyricsOnly && track && state && (
+        <div className="mini fade">
+          <img src={thumb(track.album.images, 64)} alt="" />
+          <div className="mini-text">
+            <strong>{track.name}</strong>
+            <span>{track.artists.map((a) => a.name).join(', ')}</span>
+          </div>
+          <div className="mini-controls">{controls}</div>
+          <div className="mini-progress">
+            <ProgressBar duration={track.duration_ms} getPosition={pb.getPosition} onSeek={pb.seek} />
+          </div>
+        </div>
+      )}
+
+      <LibraryPanel open={panel === 'library'} tab={libraryTab} onTab={setLibraryTab} onClose={closePanel} pb={pb} />
+      <SettingsPanel open={panel === 'settings'} onClose={closePanel} />
 
       {pb.error && (
         <button className="toast" onClick={pb.clearError}>

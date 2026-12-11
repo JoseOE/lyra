@@ -1,6 +1,7 @@
 export type IconName =
   | 'play' | 'pause' | 'next' | 'previous' | 'shuffle' | 'repeat' | 'repeatOne'
-  | 'volume' | 'muted' | 'fullscreen' | 'exitFullscreen' | 'devices';
+  | 'volume' | 'muted' | 'fullscreen' | 'exitFullscreen' | 'devices'
+  | 'library' | 'settings' | 'search' | 'close' | 'back' | 'queueAdd' | 'heart' | 'lyrics' | 'check';
 
 const stroke = {
   fill: 'none',
@@ -44,6 +45,25 @@ const paths: Record<IconName, React.ReactNode> = {
       <rect {...stroke} x="18" y="8" width="5" height="11" rx="1" />
     </>
   ),
+  library: <path {...stroke} d="M4 4v16M9 4v16M14 5l5 15" />,
+  settings: (
+    <>
+      <circle {...stroke} cx="12" cy="12" r="3" />
+      <path {...stroke} d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+    </>
+  ),
+  search: (
+    <>
+      <circle {...stroke} cx="11" cy="11" r="6.5" />
+      <path {...stroke} d="M16 16l4.5 4.5" />
+    </>
+  ),
+  close: <path {...stroke} d="M6 6l12 12M18 6L6 18" />,
+  back: <path {...stroke} d="M15 5l-7 7 7 7" />,
+  queueAdd: <path {...stroke} d="M4 6h11M4 11h11M4 16h7M17 13v7M13.5 16.5h7" />,
+  heart: <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor" />,
+  lyrics: <path {...stroke} d="M4 6h16M4 11h16M4 16h10" />,
+  check: <path {...stroke} d="M5 12.5l4.5 4.5L19 7.5" />,
 };
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {

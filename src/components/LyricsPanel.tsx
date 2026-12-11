@@ -2,6 +2,7 @@ import type { LyricLine } from '@applemusic-like-lyrics/core';
 import { LyricPlayer } from '@applemusic-like-lyrics/react';
 import { useEffect, useRef, useState } from 'react';
 import { useAnimationFrame } from '../hooks/useAnimationFrame';
+import { useSettings } from '../hooks/useSettings';
 import type { LyricsStatus } from '../hooks/useLyrics';
 import { getOffset, saveOffset, type LyricsResult } from '../lib/lyrics';
 
@@ -65,12 +66,18 @@ export function LyricsPanel({ trackId, status, result, playing, getPosition, onS
         getPosition={getPosition}
         onSeek={onSeek}
       />
-      <div className="lyrics-tools fade">
-        <button className="icon-btn small" onClick={() => changeOffset(-250)} title="Letra más temprano" aria-label="Adelantar la letra">−</button>
-        <button className="offset-label" onClick={() => changeOffset(-offset)} title="Restablecer desfase">
-          {offset === 0 ? 'Sincronía' : `${offset > 0 ? '+' : ''}${(offset / 1000).toFixed(2)} s`}
+      <div className="lyrics-tools fade" title="Si la letra va adelantada o atrasada respecto a la voz, ajústala aquí. Se guarda por canción.">
+        <span className="tools-label">Ajustar letra</span>
+        <button className="icon-btn small" onClick={() => changeOffset(-250)} aria-label="Mostrar la letra antes">−</button>
+        <button
+          className="offset-label"
+          onClick={() => changeOffset(-offset)}
+          disabled={offset === 0}
+          title={offset === 0 ? 'Sin ajuste' : 'Clic para quitar el ajuste'}
+        >
+          {offset === 0 ? '0.00 s' : `${offset > 0 ? '+' : ''}${(offset / 1000).toFixed(2)} s`}
         </button>
-        <button className="icon-btn small" onClick={() => changeOffset(250)} title="Letra más tarde" aria-label="Atrasar la letra">+</button>
+        <button className="icon-btn small" onClick={() => changeOffset(250)} aria-label="Mostrar la letra después">+</button>
       </div>
     </>
   );
@@ -86,6 +93,7 @@ interface SyncedProps {
 
 /** Letra sincronizada con el componente LyricPlayer de AMLL. */
 function SyncedLyrics({ lines, playing, offset, getPosition, onSeek }: SyncedProps) {
+  const { settings } = useSettings();
   const [time, setTime] = useState(0);
   const [seeking, setSeeking] = useState(false);
   const last = useRef({ t: 0, at: performance.now() });
@@ -110,9 +118,9 @@ function SyncedLyrics({ lines, playing, offset, getPosition, onSeek }: SyncedPro
       playing={playing}
       alignAnchor="center"
       alignPosition={0.4}
-      enableSpring
-      enableBlur
-      enableScale
+      enableSpring={settings.lyricsSpring}
+      enableBlur={settings.lyricsBlur}
+      enableScale={settings.lyricsZoom}
       wordFadeWidth={0.5}
       onLyricLineClick={(e) => {
         const line = lines[e.lineIndex];

@@ -10,6 +10,9 @@ export function clockNow(c: Clock): number {
   return c.duration ? Math.min(Math.max(t, 0), c.duration) : Math.max(t, 0);
 }
 
+/** El Web Playback SDK no funciona en navegadores de teléfono: ahí Lyra solo controla otros dispositivos. */
+export const SUPPORTS_SDK = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
 const NEXT_REPEAT: Record<RepeatMode, RepeatMode> = { off: 'context', context: 'track', track: 'off' };
 
 export function usePlayback(enabled: boolean) {
@@ -68,7 +71,7 @@ export function usePlayback(enabled: boolean) {
 
   // Crear el dispositivo "Lyra" en esta pestaña.
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !SUPPORTS_SDK) return;
     let cancelled = false;
     let created: SdkPlayer | null = null;
 
@@ -137,6 +140,10 @@ export function usePlayback(enabled: boolean) {
   );
 
   const playHere = useCallback(async () => {
+    if (!SUPPORTS_SDK) {
+      setError('En el teléfono Lyra controla tu app de Spotify: ábrela y pon una canción.');
+      return;
+    }
     if (!sdk.current || !localIdRef.current) {
       setError('El reproductor de Lyra todavía no está listo. Espera unos segundos.');
       return;
@@ -227,6 +234,50 @@ export function usePlayback(enabled: boolean) {
     act(() => playerApi.repeat(mode), { optimistic: (p) => ({ ...p, repeat_state: mode }) });
   }, [act]);
 
+  /** Si no hay dispositivo activo, se reproduce en Lyra (si está listo). */
+  const targetDevice = useCallback(async (): Promise<string | undefined> => {
+    if (stateRef.current?.device) return undefined;
+    if (sdk.current && localIdRef.current) {
+      await sdk.current.activateElement().catch(() => {});
+      return localIdRef.current;
+    }
+    return undefined;
+  }, []);
+
+  const playContext = useCallback(
+    async (contextUri: string, trackUri?: string) => {
+      const device = await targetDevice();
+      act(() => playerApi.start({ context_uri: contextUri, ...(trackUri ? { offset: { uri: trackUri } } : {}) }, device), {
+        refreshIn: 900,
+      });
+    },
+    [act, targetDevice],
+  );
+
+  const playUris = useCallback(
+    async (uris: string[], position = 0) => {
+      const device = await targetDevice();
+      // La API acepta máximo 100 canciones por llamada.
+      const start = Math.max(0, position - 20);
+      const slice = uris.slice(start, start + 100);
+      act(() => playerApi.start({ uris: slice, offset: { position: position - start } }, device), { refreshIn: 900 });
+    },
+    [act, targetDevice],
+  );
+
+  const addToQueue = useCallback(
+    async (uri: string) => {
+      try {
+        await playerApi.addToQueue(uri);
+        return true;
+      } catch (e) {
+        fail(e);
+        return false;
+      }
+    },
+    [fail],
+  );
+
   const getDevices = useCallback(async (): Promise<Device[]> => (await playerApi.devices())?.devices ?? [], []);
 
   const getPosition = useCallback(() => clockNow(clock.current), []);
@@ -255,6 +306,9 @@ export function usePlayback(enabled: boolean) {
     cycleRepeat,
     transfer,
     playHere,
+    playContext,
+    playUris,
+    addToQueue,
     getDevices,
   };
 }
