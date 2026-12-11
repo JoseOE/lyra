@@ -28,6 +28,13 @@ npm run dev
 
 Abre **http://127.0.0.1:5173** (no `localhost`), inicia sesión y pon una canción en Spotify. Debe aparecer portada, título y progreso.
 
+## Letras
+
+- Vienen de [LRCLIB](https://lrclib.net) (gratis, sin clave) y se muestran con [AMLL](https://github.com/amll-dev/applemusic-like-lyrics).
+- Si la letra va adelantada o atrasada, usa los botones **− / +** abajo a la derecha (pasos de 0.25 s). El ajuste se guarda por canción; clic en el número para restablecerlo.
+- Clic en una línea para saltar a ese momento.
+- Si una canción no tiene letra sincronizada, se muestra la letra normal o un aviso.
+
 ## Atajos de teclado
 
 | Tecla | Acción |
@@ -55,9 +62,11 @@ src/
   lib/auth.ts           Login con Spotify (OAuth PKCE) y renovación de tokens
   lib/spotify.ts        Llamadas a la Web API (estado y controles)
   lib/webPlayback.ts    Web Playback SDK: el navegador como dispositivo "Lyra"
+  lib/lyrics.ts         Letras: LRCLIB, conversión LRC → AMLL, caché y desfase
+  hooks/useLyrics.ts    Busca la letra al cambiar de canción
   hooks/usePlayback.ts  Estado del reproductor, controles y progreso interpolado
   hooks/                Pantalla completa, inactividad, wake lock, animación
-  components/           Controles, barra de progreso, volumen, dispositivos, íconos
+  components/           Controles, barra, volumen, dispositivos, fondo fluido, letra
   App.tsx               Pantalla principal y atajos de teclado
   styles.css       Estilos (variables CSS para los temas)
 ```

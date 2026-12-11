@@ -40,29 +40,30 @@ Reproductor web conectado a Spotify con la estética de la vista de letras de Ap
 - [x] Mostrar canción actual con portada, progreso interpolado y fondo difuminado
 - [x] App creada en el Dashboard y probada
 
-### Fase 1 — Reproductor completo ✅ (hecho, falta que lo pruebes)
+### Fase 1 — Reproductor completo ✅
 - [x] Integrar Web Playback SDK: el navegador aparece como dispositivo "Lyra"
 - [x] Botón para transferir la reproducción a este navegador o a otro dispositivo
 - [x] Controles: play/pausa, anterior/siguiente, seek arrastrando la barra, volumen, shuffle, repeat
+- [x] Volumen: si Spotify no deja controlarlo en un dispositivo (pasa con la app de escritorio y el teléfono), se explica y se ofrece "Escuchar en Lyra"
 - [x] Atajos de teclado (espacio, flechas, F para pantalla completa)
 - [x] Pantalla completa y Wake Lock (que no se apague la pantalla)
 - [x] Ocultar cursor y controles tras unos segundos sin mover el mouse
 
-### Fase 2 — Diseño estilo Apple Music
-- [ ] Fondo fluido animado con el componente de fondo de AMLL (usa la portada)
-- [ ] Transición suave al cambiar de canción
-- [ ] Layout responsivo: dos columnas en PC, una en teléfono
-- [ ] Tipografía grande y en negrita para la letra
+### Fase 2 — Diseño estilo Apple Music ✅ (hecho, falta que lo pruebes)
+- [x] Fondo fluido animado con el componente de fondo de AMLL (usa la portada)
+- [x] Transición suave al cambiar de canción
+- [x] Layout responsivo: dos columnas en PC, una en teléfono
+- [x] Tipografía grande y en negrita para la letra
 
-### Fase 3 — Letras sincronizadas
-- [ ] Cliente de LRCLIB (`/api/get` con título, artista, álbum y duración; `/api/search` como respaldo)
-- [ ] Convertir LRC al formato de AMLL (`parseLrc` de @applemusic-like-lyrics/lyric)
-- [ ] Motor de sincronización: línea activa según el progreso interpolado
-- [ ] Mostrar la letra con el componente LyricPlayer de AMLL (blur, escala y scroll con resorte); ajustar estilos propios encima
-- [ ] Clic en una línea para saltar a ese momento
-- [ ] Ajuste manual de desfase (± ms) por canción
-- [ ] Caché de letras para no repetir peticiones
-- [ ] Respaldo: letra estática o mensaje "sin letra"
+### Fase 3 — Letras sincronizadas ✅ (hecho, falta que lo pruebes)
+- [x] Cliente de LRCLIB (`/api/get` con título, artista, álbum y duración; `/api/search` como respaldo)
+- [x] Convertir LRC al formato de AMLL (`parseLrc` de @applemusic-like-lyrics/lyric)
+- [x] Motor de sincronización: línea activa según el progreso interpolado
+- [x] Mostrar la letra con el componente LyricPlayer de AMLL (blur, escala y scroll con resorte); ajustar estilos propios encima
+- [x] Clic en una línea para saltar a ese momento
+- [x] Ajuste manual de desfase (± ms) por canción
+- [x] Caché de letras para no repetir peticiones
+- [x] Respaldo: letra estática o mensaje "sin letra"
 
 ### Fase 4 — Biblioteca
 - [ ] Panel de cola (ver lo que sigue, agregar a la cola)

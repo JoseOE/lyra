@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import { Background } from './components/Background';
 import { Controls } from './components/Controls';
 import { DevicePicker } from './components/DevicePicker';
 import { Icon } from './components/Icon';
+import { LyricsPanel } from './components/LyricsPanel';
 import { ProgressBar } from './components/ProgressBar';
 import { VolumeControl } from './components/VolumeControl';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useIdle } from './hooks/useIdle';
+import { useLyrics } from './hooks/useLyrics';
 import { usePlayback } from './hooks/usePlayback';
 import { useWakeLock } from './hooks/useWakeLock';
 import { handleCallback, isLoggedIn, login, logout } from './lib/auth';
@@ -130,11 +133,12 @@ function Player({ onLogout }: { onLogout: () => void }) {
   const track = state?.item ?? null;
   const cover = track?.album.images[0]?.url;
   const device = state?.device ?? null;
+  const lyrics = useLyrics(track);
+  const hasSynced = lyrics.result?.kind === 'synced';
 
   return (
     <div className={`app${idle && playing ? ' idle' : ''}`}>
-      {cover && <div className="bg" style={{ backgroundImage: `url(${cover})` }} />}
-      <div className="bg-shade" />
+      <Background cover={cover} playing={playing} hasLyric={hasSynced} />
 
       <header className="toolbar fade">
         <DevicePicker current={device} localId={pb.localDeviceId} load={pb.getDevices} onSelect={pb.transfer} />
@@ -177,7 +181,13 @@ function Player({ onLogout }: { onLogout: () => void }) {
                 onShuffle={pb.toggleShuffle}
                 onRepeat={pb.cycleRepeat}
               />
-              <VolumeControl value={device?.volume_percent ?? null} onChange={pb.setVolume} />
+              <VolumeControl
+                value={device?.volume_percent ?? null}
+                enabled={pb.canChangeVolume}
+                deviceName={device?.name ?? 'este dispositivo'}
+                onChange={pb.setVolume}
+                onPlayHere={pb.playHere}
+              />
             </div>
           </>
         ) : pb.loaded ? (
@@ -192,7 +202,17 @@ function Player({ onLogout }: { onLogout: () => void }) {
       </section>
 
       <section className="lyrics">
-        <p className="placeholder">La letra sincronizada aparecerá aquí (Fase 3).</p>
+        {track && (
+          <LyricsPanel
+            trackId={track.id}
+            status={lyrics.status}
+            result={lyrics.result}
+            playing={playing}
+            getPosition={pb.getPosition}
+            onSeek={pb.seek}
+            onRetry={lyrics.retry}
+          />
+        )}
       </section>
 
       {pb.error && (

@@ -17,6 +17,8 @@ export function usePlayback(enabled: boolean) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [localDeviceId, setLocalDeviceId] = useState<string | null>(null);
+  // Dispositivos que rechazaron el cambio de volumen (por ejemplo, la app de Spotify de escritorio o el teléfono).
+  const [volumeLocked, setVolumeLocked] = useState<string[]>([]);
 
   const stateRef = useRef<PlaybackState | null>(null);
   const localIdRef = useRef<string | null>(null);
@@ -25,6 +27,7 @@ export function usePlayback(enabled: boolean) {
   // Tras una acción, se ignoran las consultas un momento: Spotify tarda en reflejar el cambio.
   const ignoreUntil = useRef(0);
   const volumeTimer = useRef<number | undefined>(undefined);
+  const volumeLockedRef = useRef<string[]>([]);
 
   const setState = useCallback((value: PlaybackState | null) => {
     stateRef.current = value;
@@ -176,32 +179,34 @@ export function usePlayback(enabled: boolean) {
     (percent: number) => {
       const v = Math.min(100, Math.max(0, Math.round(percent)));
       const s = stateRef.current;
-      if (s?.device) setState({ ...s, device: { ...s.device, volume_percent: v } });
-      ignoreUntil.current = performance.now() + 1500;
-      window.clearTimeout(volumeTimer.current);
+      const deviceId = s?.device?.id ?? null;
       if (isLocal()) {
+        if (s?.device) setState({ ...s, device: { ...s.device, volume_percent: v } });
         sdk.current!.setVolume(v / 100).catch(fail);
         return;
       }
+      if (!s?.device || s.device.supports_volume === false || (deviceId && volumeLockedRef.current.includes(deviceId))) {
+        return;
+      }
+      setState({ ...s, device: { ...s.device, volume_percent: v } });
+      ignoreUntil.current = performance.now() + 1500;
+      window.clearTimeout(volumeTimer.current);
       // En otros dispositivos se espera a que dejes de mover el control para no saturar la API.
-      const deviceName = s?.device?.name ?? 'este dispositivo';
-      volumeTimer.current = window.setTimeout(
-        () =>
-          act(() =>
-            playerApi.volume(v).catch((e: Error) => {
-              if (e.message.includes('403')) {
-                throw new Error(
-                  `Spotify no deja cambiar el volumen de "${deviceName}" desde otra app. ` +
-                    'Cámbialo en ese dispositivo o elige "Este navegador (Lyra)".',
-                );
-              }
-              throw e;
-            }),
-          ),
-        250,
-      );
+      volumeTimer.current = window.setTimeout(async () => {
+        try {
+          await playerApi.volume(v);
+        } catch (e) {
+          if (e instanceof Error && e.message.includes('403') && deviceId) {
+            // Spotify no deja controlar el volumen de ese dispositivo: se marca y la interfaz lo explica.
+            volumeLockedRef.current = [...volumeLockedRef.current, deviceId];
+            setVolumeLocked(volumeLockedRef.current);
+          } else fail(e);
+        }
+        ignoreUntil.current = 0;
+        refresh();
+      }, 250);
     },
-    [act, fail, setState],
+    [fail, refresh, setState],
   );
 
   const changeVolume = useCallback(
@@ -226,8 +231,14 @@ export function usePlayback(enabled: boolean) {
 
   const getPosition = useCallback(() => clockNow(clock.current), []);
 
+  const device = state?.device ?? null;
+  const canChangeVolume =
+    !!device &&
+    (playingHere || (device.supports_volume !== false && !(device.id && volumeLocked.includes(device.id))));
+
   return {
     state,
+    canChangeVolume,
     loaded,
     error,
     clearError: () => setError(null),

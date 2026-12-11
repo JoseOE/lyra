@@ -3,10 +3,14 @@ import { Icon } from './Icon';
 
 interface Props {
   value: number | null;
+  /** false cuando Spotify no deja cambiar el volumen del dispositivo actual */
+  enabled: boolean;
+  deviceName: string;
   onChange: (value: number) => void;
+  onPlayHere: () => void;
 }
 
-export function VolumeControl({ value, onChange }: Props) {
+export function VolumeControl({ value, enabled, deviceName, onChange, onPlayHere }: Props) {
   const [local, setLocal] = useState(value ?? 50);
   const dragging = useRef(false);
   const beforeMute = useRef(50);
@@ -14,6 +18,18 @@ export function VolumeControl({ value, onChange }: Props) {
   useEffect(() => {
     if (!dragging.current && value !== null) setLocal(value);
   }, [value]);
+
+  if (!enabled) {
+    return (
+      <div className="volume-note">
+        <Icon name="volume" size={18} />
+        <span>
+          Spotify no deja cambiar el volumen de <strong>{deviceName}</strong> desde otra app.
+        </span>
+        <button className="pill small" onClick={onPlayHere}>Escuchar en Lyra</button>
+      </div>
+    );
+  }
 
   const set = (v: number) => {
     setLocal(v);
