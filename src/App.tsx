@@ -14,7 +14,7 @@ import { useLyrics } from './hooks/useLyrics';
 import { SUPPORTS_SDK, usePlayback } from './hooks/usePlayback';
 import { SettingsContext, useSettings } from './hooks/useSettings';
 import { useWakeLock } from './hooks/useWakeLock';
-import { handleCallback, isLoggedIn, login, logout } from './lib/auth';
+import { getRedirectUri, handleCallback, isLoggedIn, login, logout } from './lib/auth';
 import { thumb } from './lib/library';
 import { ensureFont, loadSettings, saveSettings, type Settings } from './lib/settings';
 
@@ -69,6 +69,7 @@ export default function App() {
           Iniciar sesión con Spotify
         </button>
         {authError && <p className="error">{authError}</p>}
+        <RedirectHint />
       </main>
     );
   }
@@ -77,6 +78,29 @@ export default function App() {
     <SettingsContext.Provider value={ctx}>
       <Player onLogout={() => setLogged(false)} />
     </SettingsContext.Provider>
+  );
+}
+
+/** Muestra la Redirect URI exacta de esta dirección, para registrarla en el Dashboard de Spotify. */
+function RedirectHint() {
+  const uri = getRedirectUri();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="redirect-hint">
+      <p>Si Spotify dice <em>"redirect URI: Not matching configuration"</em>, agrega esta dirección en tu app del Dashboard (Settings → Redirect URIs):</p>
+      <code>{uri}</code>
+      <button
+        className="pill small"
+        onClick={() => {
+          navigator.clipboard?.writeText(uri).then(() => {
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+          });
+        }}
+      >
+        {copied ? 'Copiada' : 'Copiar'}
+      </button>
+    </div>
   );
 }
 
