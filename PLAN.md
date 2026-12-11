@@ -1,0 +1,97 @@
+# Plan de trabajo — Lyra
+
+Reproductor web conectado a Spotify con la estética de la vista de letras de Apple Music.
+
+## Objetivo
+
+- **Ver:** portada, título, artista, letra sincronizada que avanza (línea activa resaltada, las demás difuminadas) y fondo con los colores de la portada.
+- **Controlar:** play/pausa, anterior/siguiente, barra de progreso, volumen, cola, playlists y búsqueda.
+- **Personalizar:** temas, fuentes, nivel de blur, modo solo letra y más.
+- **Dónde:** navegador a pantalla completa (principal); teléfono como control remoto; después, versión dentro de Spotify de escritorio.
+- **Para quién:** por ahora solo tú; se puede compartir con hasta 5 personas.
+
+## Decisiones técnicas
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Stack | Vite + React + TypeScript | Ya usas React (Expo en GymTrack); rápido y sin backend |
+| Login | OAuth Authorization Code + PKCE | No requiere servidor ni guardar el Client Secret |
+| Audio en la PC | Web Playback SDK | El navegador se vuelve un dispositivo de Spotify (requiere Premium) y da el progreso exacto |
+| Control y datos | Spotify Web API | Cola, playlists, búsqueda, controles |
+| Letras | LRCLIB (gratis, sin clave) | Spotify no expone letras por su API |
+| Animaciones | Librería AMLL (Apple Music-like Lyrics): componente de letra + fondo fluido | Está hecha para imitar Apple Music; ahorra mucho trabajo. Licencia AGPL-3.0: el código debe quedar público si se comparte (el repo ya lo es) |
+| Ajustes | localStorage | Solo es para ti; no hace falta base de datos |
+| Teléfono | PWA instalable | Mismo código; en el teléfono controla la app de Spotify |
+
+## Límites a tener en cuenta
+
+- **Modo desarrollo de Spotify (desde feb 2026):** el dueño necesita Premium, 1 app por cuenta y máximo 5 usuarios (cada uno se agrega a mano en el Dashboard). Publicarlo para cualquiera no es viable.
+- **Búsqueda:** en modo desarrollo devuelve como máximo 10 resultados por llamada; hay que paginar.
+- **Letras:** LRCLIB sincroniza por línea. Muchas canciones poco conocidas no tienen versión sincronizada; en ese caso se muestra la letra estática o un aviso. El resaltado palabra por palabra casi nunca está disponible.
+- **Web Playback SDK no funciona en navegadores de teléfono:** en el celular la app funciona como control remoto de Spotify.
+- **Redirect URI:** en local debe ser `http://127.0.0.1:5173/callback`; para usarlo en el teléfono hay que publicarlo con HTTPS (Vercel, Netlify o GitHub Pages, gratis).
+- **Letras y marca:** las letras tienen derechos de autor; mantenerlo personal. Si se comparte, evitar usar "Spotify" en el nombre.
+
+## Fases
+
+### Fase 0 — Base del proyecto ✅ (hecho)
+- [x] Estructura Vite + React + TypeScript
+- [x] Login con Spotify (PKCE) y renovación de tokens
+- [x] Mostrar canción actual con portada, progreso interpolado y fondo difuminado
+- [ ] **Tú:** crear la app en el Dashboard, poner el Client ID en `.env.local`, `npm install`, `npm run dev` y probar
+
+### Fase 1 — Reproductor completo
+- [ ] Integrar Web Playback SDK: el navegador aparece como dispositivo "Lyra"
+- [ ] Botón para transferir la reproducción a este navegador o a otro dispositivo
+- [ ] Controles: play/pausa, anterior/siguiente, seek arrastrando la barra, volumen, shuffle, repeat
+- [ ] Atajos de teclado (espacio, flechas, F para pantalla completa)
+- [ ] Pantalla completa y Wake Lock (que no se apague la pantalla)
+- [ ] Ocultar cursor y controles tras unos segundos sin mover el mouse
+
+### Fase 2 — Diseño estilo Apple Music
+- [ ] Fondo fluido animado con el componente de fondo de AMLL (usa la portada)
+- [ ] Transición suave al cambiar de canción
+- [ ] Layout responsivo: dos columnas en PC, una en teléfono
+- [ ] Tipografía grande y en negrita para la letra
+
+### Fase 3 — Letras sincronizadas
+- [ ] Cliente de LRCLIB (`/api/get` con título, artista, álbum y duración; `/api/search` como respaldo)
+- [ ] Convertir LRC al formato de AMLL (`parseLrc` de @applemusic-like-lyrics/lyric)
+- [ ] Motor de sincronización: línea activa según el progreso interpolado
+- [ ] Mostrar la letra con el componente LyricPlayer de AMLL (blur, escala y scroll con resorte); ajustar estilos propios encima
+- [ ] Clic en una línea para saltar a ese momento
+- [ ] Ajuste manual de desfase (± ms) por canción
+- [ ] Caché de letras para no repetir peticiones
+- [ ] Respaldo: letra estática o mensaje "sin letra"
+
+### Fase 4 — Biblioteca
+- [ ] Panel de cola (ver lo que sigue, agregar a la cola)
+- [ ] Mis playlists y su contenido; reproducir desde una canción
+- [ ] Búsqueda de canciones, artistas y álbumes (con paginación)
+- [ ] Navegación tipo panel lateral que no tape la letra
+
+### Fase 5 — Personalización
+- [ ] Panel de ajustes
+- [ ] Temas predefinidos (Apple, Minimal, Neón, Claro) + colores propios
+- [ ] Fuentes (varias de Google Fonts), tamaño y alineación de la letra
+- [ ] Nivel de blur, brillo y tipo de fondo (fluido, portada, color sólido)
+- [ ] Modo solo letra (oculta portada y controles)
+- [ ] Guardar y exportar/importar configuración
+
+### Fase 6 — Teléfono y publicación
+- [ ] Convertir en PWA (manifest, ícono, instalable en Android)
+- [ ] Publicar con HTTPS (Vercel) y agregar esa Redirect URI en el Dashboard
+- [ ] Modo control remoto en el teléfono
+
+### Fase 7 — Extras (opcionales)
+- [ ] Versión dentro de Spotify de escritorio con Spicetify (custom app que reutilice componentes)
+- [ ] Compartir con hasta 5 amigos (allowlist del Dashboard)
+- [ ] Traducción de la letra
+- [ ] Visualizador o efectos al ritmo de la música
+- [ ] Empaquetar como app nativa (Capacitor o Tauri) si la PWA no basta
+
+## Decisiones tomadas
+
+- Nombre: **Lyra**
+- Repositorio: github.com/JoseOE/lyra
+- Animaciones: AMLL (si algo no se ve bien, se ajusta con estilos propios)
