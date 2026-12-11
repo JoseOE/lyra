@@ -38,15 +38,15 @@ Reproductor web conectado a Spotify con la estética de la vista de letras de Ap
 - [x] Estructura Vite + React + TypeScript
 - [x] Login con Spotify (PKCE) y renovación de tokens
 - [x] Mostrar canción actual con portada, progreso interpolado y fondo difuminado
-- [ ] **Tú:** crear la app en el Dashboard, poner el Client ID en `.env.local`, `npm install`, `npm run dev` y probar
+- [x] App creada en el Dashboard y probada
 
-### Fase 1 — Reproductor completo
-- [ ] Integrar Web Playback SDK: el navegador aparece como dispositivo "Lyra"
-- [ ] Botón para transferir la reproducción a este navegador o a otro dispositivo
-- [ ] Controles: play/pausa, anterior/siguiente, seek arrastrando la barra, volumen, shuffle, repeat
-- [ ] Atajos de teclado (espacio, flechas, F para pantalla completa)
-- [ ] Pantalla completa y Wake Lock (que no se apague la pantalla)
-- [ ] Ocultar cursor y controles tras unos segundos sin mover el mouse
+### Fase 1 — Reproductor completo ✅ (hecho, falta que lo pruebes)
+- [x] Integrar Web Playback SDK: el navegador aparece como dispositivo "Lyra"
+- [x] Botón para transferir la reproducción a este navegador o a otro dispositivo
+- [x] Controles: play/pausa, anterior/siguiente, seek arrastrando la barra, volumen, shuffle, repeat
+- [x] Atajos de teclado (espacio, flechas, F para pantalla completa)
+- [x] Pantalla completa y Wake Lock (que no se apague la pantalla)
+- [x] Ocultar cursor y controles tras unos segundos sin mover el mouse
 
 ### Fase 2 — Diseño estilo Apple Music
 - [ ] Fondo fluido animado con el componente de fondo de AMLL (usa la portada)

@@ -1,85 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
+import { Controls } from './components/Controls';
+import { DevicePicker } from './components/DevicePicker';
+import { Icon } from './components/Icon';
+import { ProgressBar } from './components/ProgressBar';
+import { VolumeControl } from './components/VolumeControl';
+import { useFullscreen } from './hooks/useFullscreen';
+import { useIdle } from './hooks/useIdle';
+import { usePlayback } from './hooks/usePlayback';
+import { useWakeLock } from './hooks/useWakeLock';
 import { handleCallback, isLoggedIn, login, logout } from './lib/auth';
-import { getPlaybackState, type PlaybackState } from './lib/spotify';
-
-const POLL_MS = 2000;
-
-function formatTime(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
 
 export default function App() {
   const [ready, setReady] = useState(false);
   const [logged, setLogged] = useState(isLoggedIn());
-  const [error, setError] = useState<string | null>(null);
-  const [playback, setPlayback] = useState<PlaybackState | null>(null);
-  const [progress, setProgress] = useState(0);
-  // Último progreso que reportó Spotify y el momento en que llegó: entre consultas se interpola localmente.
-  const sync = useRef({ progress: 0, at: 0, playing: false, duration: 0 });
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  // 1) Regreso desde Spotify con ?code=... o ?error=...
+  // Regreso desde Spotify con ?code=... o ?error=...
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     const err = params.get('error');
     (async () => {
       try {
-        if (err) setError(`Spotify canceló el inicio de sesión: ${err}`);
+        if (err) setAuthError(`Spotify canceló el inicio de sesión: ${err}`);
         else if (code) {
           await handleCallback(code);
           setLogged(true);
         }
       } catch (e) {
-        setError((e as Error).message);
+        setAuthError((e as Error).message);
       } finally {
         if (code || err) window.history.replaceState(null, '', '/');
         setReady(true);
       }
     })();
-  }, []);
-
-  // 2) Consultar qué está sonando cada 2 s
-  useEffect(() => {
-    if (!logged) return;
-    let alive = true;
-    const tick = async () => {
-      try {
-        const state = await getPlaybackState();
-        if (!alive) return;
-        setPlayback(state);
-        sync.current = {
-          progress: state?.progress_ms ?? 0,
-          at: performance.now(),
-          playing: state?.is_playing ?? false,
-          duration: state?.item?.duration_ms ?? 0,
-        };
-        setError(null);
-      } catch (e) {
-        if (!alive) return;
-        setError((e as Error).message);
-        if (!isLoggedIn()) setLogged(false);
-      }
-    };
-    tick();
-    const id = setInterval(tick, POLL_MS);
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
-  }, [logged]);
-
-  // 3) Avance suave del progreso a 60 fps (base para sincronizar la letra en la Fase 3)
-  useEffect(() => {
-    let raf = 0;
-    const loop = () => {
-      const { progress: p, at, playing, duration } = sync.current;
-      const now = playing ? p + (performance.now() - at) : p;
-      setProgress(duration ? Math.min(now, duration) : now);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
   }, []);
 
   if (!ready) return null;
@@ -89,69 +43,163 @@ export default function App() {
       <main className="login">
         <h1>Lyra</h1>
         <p>Conecta tu cuenta de Spotify para empezar.</p>
-        <button
-          className="btn"
-          onClick={() => login().catch((e: Error) => setError(e.message))}
-        >
+        <button className="btn" onClick={() => login().catch((e: Error) => setAuthError(e.message))}>
           Iniciar sesión con Spotify
         </button>
-        {error && <p className="error">{error}</p>}
+        {authError && <p className="error">{authError}</p>}
       </main>
     );
   }
 
-  const track = playback?.item ?? null;
+  return <Player onLogout={() => setLogged(false)} />;
+}
+
+function Player({ onLogout }: { onLogout: () => void }) {
+  const pb = usePlayback(true);
+  const [isFullscreen, toggleFullscreen] = useFullscreen();
+  const idle = useIdle(3000);
+
+  const playing = pb.state?.is_playing ?? false;
+  useWakeLock(playing);
+
+  // Si la sesión caducó sin poder renovarse, regresar al login.
+  useEffect(() => {
+    if (pb.error && !isLoggedIn()) onLogout();
+  }, [pb.error, onLogout]);
+
+  // Los avisos de error se quitan solos.
+  useEffect(() => {
+    if (!pb.error) return;
+    const t = window.setTimeout(pb.clearError, 6000);
+    return () => window.clearTimeout(t);
+  }, [pb.error, pb.clearError]);
+
+  // Atajos de teclado
+  const pbRef = useRef(pb);
+  useEffect(() => {
+    pbRef.current = pb;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.isContentEditable || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
+      if (t instanceof HTMLInputElement && (t.type !== 'range' || e.key.startsWith('Arrow'))) return;
+      if (t instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const p = pbRef.current;
+      switch (e.key) {
+        case ' ':
+          p.togglePlay();
+          break;
+        case 'ArrowRight':
+          if (e.shiftKey) p.next();
+          else p.seekBy(5000);
+          break;
+        case 'ArrowLeft':
+          if (e.shiftKey) p.previous();
+          else p.seekBy(-5000);
+          break;
+        case 'ArrowUp':
+          p.changeVolume(5);
+          break;
+        case 'ArrowDown':
+          p.changeVolume(-5);
+          break;
+        case 'f':
+        case 'F':
+          toggleFullscreen();
+          break;
+        case 's':
+        case 'S':
+          p.toggleShuffle();
+          break;
+        case 'r':
+        case 'R':
+          p.cycleRepeat();
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleFullscreen]);
+
+  const state = pb.state;
+  const track = state?.item ?? null;
   const cover = track?.album.images[0]?.url;
-  const duration = track?.duration_ms ?? 0;
+  const device = state?.device ?? null;
 
   return (
-    <div className="app">
+    <div className={`app${idle && playing ? ' idle' : ''}`}>
       {cover && <div className="bg" style={{ backgroundImage: `url(${cover})` }} />}
       <div className="bg-shade" />
 
+      <header className="toolbar fade">
+        <DevicePicker current={device} localId={pb.localDeviceId} load={pb.getDevices} onSelect={pb.transfer} />
+        <button
+          className="icon-btn"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+          title="Pantalla completa (F)"
+        >
+          <Icon name={isFullscreen ? 'exitFullscreen' : 'fullscreen'} size={20} />
+        </button>
+        <button
+          className="pill"
+          onClick={() => {
+            logout();
+            onLogout();
+          }}
+        >
+          Cerrar sesión
+        </button>
+      </header>
+
       <section className="player">
-        {track ? (
+        {track && state ? (
           <>
             <img className="cover" src={cover} alt={`Portada de ${track.album.name}`} />
             <div className="meta">
               <h1 className="title">{track.name}</h1>
               <p className="artist">{track.artists.map((a) => a.name).join(', ')}</p>
             </div>
-            <div className="progress">
-              <div className="bar">
-                <div className="fill" style={{ width: duration ? `${(progress / duration) * 100}%` : 0 }} />
-              </div>
-              <div className="times">
-                <span>{formatTime(progress)}</span>
-                <span>-{formatTime(duration - progress)}</span>
-              </div>
+            <ProgressBar duration={track.duration_ms} getPosition={pb.getPosition} onSeek={pb.seek} />
+            <div className="fade">
+              <Controls
+                playing={playing}
+                shuffle={state.shuffle_state}
+                repeat={state.repeat_state}
+                onTogglePlay={pb.togglePlay}
+                onNext={pb.next}
+                onPrevious={pb.previous}
+                onShuffle={pb.toggleShuffle}
+                onRepeat={pb.cycleRepeat}
+              />
+              <VolumeControl value={device?.volume_percent ?? null} onChange={pb.setVolume} />
             </div>
-            <p className="device">
-              {playback?.is_playing ? 'Reproduciendo' : 'En pausa'} en {playback?.device?.name ?? '—'}
-            </p>
           </>
-        ) : (
-          <p className="empty">
-            No hay nada sonando. Pon una canción en Spotify (PC o teléfono) y aparecerá aquí.
-          </p>
-        )}
+        ) : pb.loaded ? (
+          <div className="empty">
+            <p>No hay nada sonando.</p>
+            <p className="hint">Pon una canción en Spotify (PC o teléfono) o empieza a reproducir aquí.</p>
+            <button className="btn" onClick={pb.playHere} disabled={!pb.localDeviceId}>
+              {pb.localDeviceId ? 'Reproducir aquí en Lyra' : 'Preparando reproductor…'}
+            </button>
+          </div>
+        ) : null}
       </section>
 
       <section className="lyrics">
         <p className="placeholder">La letra sincronizada aparecerá aquí (Fase 3).</p>
       </section>
 
-      <button
-        className="logout"
-        onClick={() => {
-          logout();
-          setLogged(false);
-          setPlayback(null);
-        }}
-      >
-        Cerrar sesión
-      </button>
-      {error && <p className="error floating">{error}</p>}
+      {pb.error && (
+        <button className="toast" onClick={pb.clearError}>
+          {pb.error}
+        </button>
+      )}
     </div>
   );
 }

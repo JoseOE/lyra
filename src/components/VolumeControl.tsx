@@ -1,0 +1,50 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Icon } from './Icon';
+
+interface Props {
+  value: number | null;
+  onChange: (value: number) => void;
+}
+
+export function VolumeControl({ value, onChange }: Props) {
+  const [local, setLocal] = useState(value ?? 50);
+  const dragging = useRef(false);
+  const beforeMute = useRef(50);
+
+  useEffect(() => {
+    if (!dragging.current && value !== null) setLocal(value);
+  }, [value]);
+
+  const set = (v: number) => {
+    setLocal(v);
+    onChange(v);
+  };
+
+  return (
+    <div className="volume">
+      <button
+        className="icon-btn"
+        aria-label={local > 0 ? 'Silenciar' : 'Quitar silencio'}
+        onClick={() => {
+          if (local > 0) {
+            beforeMute.current = local;
+            set(0);
+          } else set(beforeMute.current || 50);
+        }}
+      >
+        <Icon name={local > 0 ? 'volume' : 'muted'} size={20} />
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={local}
+        aria-label="Volumen"
+        style={{ '--val': `${local}%` } as CSSProperties}
+        onPointerDown={() => (dragging.current = true)}
+        onPointerUp={() => (dragging.current = false)}
+        onChange={(e) => set(Number(e.target.value))}
+      />
+    </div>
+  );
+}

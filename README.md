@@ -28,6 +28,18 @@ npm run dev
 
 Abre **http://127.0.0.1:5173** (no `localhost`), inicia sesión y pon una canción en Spotify. Debe aparecer portada, título y progreso.
 
+## Atajos de teclado
+
+| Tecla | Acción |
+|---|---|
+| Espacio | Play / pausa |
+| ← / → | Retroceder / adelantar 5 s |
+| Shift + ← / → | Canción anterior / siguiente |
+| ↑ / ↓ | Subir / bajar volumen |
+| F | Pantalla completa |
+| S | Aleatorio |
+| R | Repetir (todo → una → desactivado) |
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -40,8 +52,12 @@ Abre **http://127.0.0.1:5173** (no `localhost`), inicia sesión y pon una canci�
 
 ```
 src/
-  lib/auth.ts      Login con Spotify (OAuth PKCE) y renovación de tokens
-  lib/spotify.ts   Llamadas a la Web API
-  App.tsx          Pantalla principal
+  lib/auth.ts           Login con Spotify (OAuth PKCE) y renovación de tokens
+  lib/spotify.ts        Llamadas a la Web API (estado y controles)
+  lib/webPlayback.ts    Web Playback SDK: el navegador como dispositivo "Lyra"
+  hooks/usePlayback.ts  Estado del reproductor, controles y progreso interpolado
+  hooks/                Pantalla completa, inactividad, wake lock, animación
+  components/           Controles, barra de progreso, volumen, dispositivos, íconos
+  App.tsx               Pantalla principal y atajos de teclado
   styles.css       Estilos (variables CSS para los temas)
 ```
