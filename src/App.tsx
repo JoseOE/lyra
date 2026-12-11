@@ -3,6 +3,7 @@ import { Background } from './components/Background';
 import { Controls } from './components/Controls';
 import { DevicePicker } from './components/DevicePicker';
 import { Icon } from './components/Icon';
+import { Landing } from './components/Landing';
 import { LibraryPanel, type LibraryTab } from './components/LibraryPanel';
 import { LyricsPanel } from './components/LyricsPanel';
 import { ProgressBar } from './components/ProgressBar';
@@ -14,7 +15,7 @@ import { useLyrics } from './hooks/useLyrics';
 import { SUPPORTS_SDK, usePlayback } from './hooks/usePlayback';
 import { SettingsContext, useSettings } from './hooks/useSettings';
 import { useWakeLock } from './hooks/useWakeLock';
-import { getRedirectUri, handleCallback, isLoggedIn, login, logout } from './lib/auth';
+import { handleCallback, isLoggedIn, login, logout } from './lib/auth';
 import { thumb } from './lib/library';
 import { ensureFont, loadSettings, saveSettings, type Settings } from './lib/settings';
 
@@ -61,46 +62,13 @@ export default function App() {
   if (!ready) return null;
 
   if (!logged) {
-    return (
-      <main className="login">
-        <h1>Lyra</h1>
-        <p>Conecta tu cuenta de Spotify para empezar.</p>
-        <button className="btn" onClick={() => login().catch((e: Error) => setAuthError(e.message))}>
-          Iniciar sesión con Spotify
-        </button>
-        {authError && <p className="error">{authError}</p>}
-        <RedirectHint />
-      </main>
-    );
+    return <Landing error={authError} onLogin={() => login().catch((e: Error) => setAuthError(e.message))} />;
   }
 
   return (
     <SettingsContext.Provider value={ctx}>
       <Player onLogout={() => setLogged(false)} />
     </SettingsContext.Provider>
-  );
-}
-
-/** Muestra la Redirect URI exacta de esta dirección, para registrarla en el Dashboard de Spotify. */
-function RedirectHint() {
-  const uri = getRedirectUri();
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="redirect-hint">
-      <p>Si Spotify dice <em>"redirect URI: Not matching configuration"</em>, agrega esta dirección en tu app del Dashboard (Settings → Redirect URIs):</p>
-      <code>{uri}</code>
-      <button
-        className="pill small"
-        onClick={() => {
-          navigator.clipboard?.writeText(uri).then(() => {
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 2000);
-          });
-        }}
-      >
-        {copied ? 'Copiada' : 'Copiar'}
-      </button>
-    </div>
   );
 }
 

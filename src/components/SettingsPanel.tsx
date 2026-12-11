@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { useSettings } from '../hooks/useSettings';
 import { DEFAULT_SETTINGS, FONTS, sanitize, THEMES, type Settings } from '../lib/settings';
 import { Drawer } from './Drawer';
+import { InstallHelp } from './InstallHelp';
 
 interface Props {
   open: boolean;
@@ -185,6 +186,10 @@ export function SettingsPanel({ open, onClose }: Props) {
             format={(v) => (v === 0 ? 'Nunca' : `${v} s`)}
             onChange={(hideAfter) => update({ hideAfter })}
           />
+        </Section>
+
+        <Section title="App">
+          <InstallHelp className="pill-like" />
         </Section>
 
         <Section title="Configuración">

@@ -67,11 +67,6 @@ async function postToken(body: Record<string, string>) {
   saveTokens(await res.json());
 }
 
-/** La Redirect URI que se manda a Spotify; debe estar registrada tal cual en el Dashboard. */
-export function getRedirectUri(): string {
-  return REDIRECT_URI;
-}
-
 export function isLoggedIn(): boolean {
   return readTokens() !== null;
 }

@@ -1,6 +1,7 @@
 import '@applemusic-like-lyrics/core/style.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './hooks/useInstallPrompt';
 import App from './App';
 import './styles.css';
 
