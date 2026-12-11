@@ -28,7 +28,10 @@
 .app.text-dark .amll { mix-blend-mode: normal; }
 .app.text-dark .btn { color: #fff; }
 html, body, #root { height: 100%; }
-body { background: var(--bg); color: var(--text); font-family: var(--font); overflow: hidden; }
+/* clip (no hidden): impide que el navegador desplace la pantalla por su cuenta,
+   por ejemplo al enfocar algo dentro de un panel que todavía está entrando. */
+html, body { overflow: clip; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); }
 button { font: inherit; color: inherit; }
 
 .btn {
@@ -42,7 +45,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------- Layout ---------- */
 .app {
-  position: relative; height: 100%;
+  position: relative; height: 100%; overflow: clip;
   display: grid; grid-template-columns: 1fr 1fr; align-items: center;
   padding: max(var(--pad-y), env(safe-area-inset-top)) max(var(--pad-x), env(safe-area-inset-right))
     max(var(--pad-y), env(safe-area-inset-bottom)) max(var(--pad-x), env(safe-area-inset-left));
@@ -54,7 +57,7 @@ button { font: inherit; color: inherit; }
 
 /* Respaldo del fondo: la portada muy difuminada */
 .bg {
-  position: absolute; inset: -10%; z-index: -3;
+  position: absolute; inset: 0; z-index: -3;
   background-size: cover; background-position: center;
   filter: blur(var(--blur)) saturate(1.5); transform: scale(1.2);
 }
@@ -305,7 +308,7 @@ button { font: inherit; color: inherit; }
 }
 
 @media (max-width: 800px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; overflow-y: auto; align-items: start; padding-top: 4.25rem; gap: 1.25rem; }
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; overflow-x: clip; overflow-y: auto; align-items: start; padding-top: 4.25rem; gap: 1.25rem; }
   .player { width: min(26rem, 100%); }
   .cover { width: min(100%, 42vh); align-self: center; }
   .lyrics { min-height: 60vh; }

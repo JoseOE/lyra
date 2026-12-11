@@ -296,8 +296,11 @@ function SearchView({ pb, active }: { pb: Playback; active: boolean }) {
   const reqId = useRef(0);
   const currentId = pb.state?.item?.id;
 
+  // Enfocar la caja de búsqueda cuando el panel ya terminó de entrar, sin desplazar la pantalla.
   useEffect(() => {
-    if (active) inputRef.current?.focus();
+    if (!active) return;
+    const t = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 360);
+    return () => window.clearTimeout(t);
   }, [active]);
 
   // Busca 400 ms después de que dejas de escribir.
